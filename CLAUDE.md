@@ -65,7 +65,8 @@ an app that hunts for hidden developer/ADB/factory screens.
 - TV picture/sound menu = `com.cvte.tv.setting/.extra.TvExtraActivity` action `com.cvte.intent.action.TV_MENU` (Picture, Sound, Channel, Function, Lock, ECO, HDMI CEC…); also SHOW_INPUT, ASPECT_RATIO, CHANNEL_LIST.
 - AOSP Settings can't be installed (needs platform signature).
 - Proposed: standalone **ReTV Settings** app (reuse launcher/ settings code) = one list linking CVTE screens + TV_MENU + own pages for Apps, Storage/RAM, Display, Sound, Developer. Waiting on approval.
-- Cleanup list (uninstall driots×2, pictorial, gaia.channel, media.tools, weather, steward, systemupgrade, traceur, bips) proposed, waiting on "go". Aurora Store already installed. TV IP now 192.168.1.11.
+- **03:06 Cleanup DONE** (`pm uninstall --user 0`, verified gone, 86→76 pkgs): com.driots.sevice, com.driot.serverice, com.cvte.tv.pictorial, com.cvte.gaia.channel, com.android.media.tools, com.cvte.tv.weather, com.cvte.tv.steward, com.cvte.tv.systemupgrade, com.android.traceur, com.android.bips. Undo system ones: `adb shell cmd package install-existing PKG`. Kept: ReTV Launcher, ReTV Finder, Miracast/DLNA, com.example.user.myapplication (disabled; "direc-tboot" – may be boot-related, don't uninstall), com.stark.store. Aurora Store already installed. TV IP now 192.168.1.11.
+- Next: reboot + check TV boots/works; then ReTV Settings (waiting on approval of the 9-section list).
 
 ## ⏸ Paused (2026-11-29 02:12 PKT)
 - **Doing:** making ReTV Launcher switch to the exact TV input (Live TV / HDMI 1 / HDMI 2 / AV).
