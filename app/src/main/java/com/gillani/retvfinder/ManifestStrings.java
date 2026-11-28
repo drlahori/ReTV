@@ -1,4 +1,4 @@
-package com.gillani.tvdebugfinder;
+package com.gillani.retvfinder;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;

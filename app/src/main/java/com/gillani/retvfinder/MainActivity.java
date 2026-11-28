@@ -1,4 +1,4 @@
-package com.gillani.tvdebugfinder;
+package com.gillani.retvfinder;
 
 import android.Manifest;
 import android.app.Activity;
@@ -119,7 +119,7 @@ public class MainActivity extends Activity {
         root.setBackgroundColor(Color.rgb(18, 22, 30));
 
         TextView title = new TextView(this);
-        title.setText("TV Debug Finder");
+        title.setText("ReTV Finder");
         title.setTextSize(26);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setTextColor(Color.WHITE);
@@ -407,7 +407,7 @@ public class MainActivity extends Activity {
             try {
                 //noinspection ResultOfMethodCallIgnored
                 d.mkdirs();
-                File f = new File(d, "tv-debug-report.txt");
+                File f = new File(d, "retv-report.txt");
                 try (FileOutputStream o = new FileOutputStream(f)) {
                     o.write(report.getBytes(StandardCharsets.UTF_8));
                 }
@@ -517,7 +517,7 @@ public class MainActivity extends Activity {
     private String buildReport(List<Hit> found, List<Hit> all, List<String[]> acts,
                                List<String> props, int pkgCount) {
         StringBuilder r = new StringBuilder();
-        r.append("TV DEBUG FINDER REPORT\n======================\n");
+        r.append("ReTV FINDER REPORT\n==================\n");
         r.append("Model: ").append(Build.MANUFACTURER).append(" ").append(Build.MODEL)
                 .append(" | brand ").append(Build.BRAND).append(" | device ").append(Build.DEVICE).append('\n');
         r.append("Board: ").append(Build.BOARD).append(" | hardware ").append(Build.HARDWARE)

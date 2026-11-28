@@ -1,7 +1,7 @@
 # ReTV — project notes (read first)
 
 **ReTV** = toolkit to modify/unlock/speed up any Android TV for a better experience.
-Repo: `drlahori/retv` (code currently also on branch `tv-debug-finder` of `drlahori/hotspot-keeper`).
+Repo: `drlahori/retv` (moved from branch `tv-debug-finder` of `drlahori/hotspot-keeper`, now obsolete).
 Tools: 1) **ReTV Finder** (was "TV Debug Finder") — finds hidden ADB/developer/factory screens.
 Planned: **ReTV Cleaner** (debloat, animations, launcher) and maybe a one-click Mac/phone app.
 
@@ -31,16 +31,16 @@ an app that hunts for hidden developer/ADB/factory screens.
   `base=$(ipconfig getifaddr en0 | cut -d. -f1-3); for i in $(seq 1 254); do (nc -z -G 1 $base.$i 5555 2>/dev/null && echo "FOUND TV: $base.$i" && adb connect $base.$i:5555) & done; wait`
 
 ## App (this repo)
-- Java, no AndroidX, minSdk 21, targetSdk 28, package `com.gillani.tvdebugfinder`.
+- Java, no AndroidX, minSdk 21, targetSdk 28, package `com.gillani.retvfinder`.
 - `MainActivity.java`: TV info, quick Developer-options shortcuts, "Switch ADB on now"
   (Settings.Global put, needs WRITE_SECURE_SETTINGS, expected to fail), scans every package's
   activities for debug/factory keywords, parses each APK's manifest string pool
   (`ManifestStrings.java`) for hidden action names (dangerous ones like reset/wipe/update filtered out;
   broadcasts ask for confirmation), full report saved to storage + served at http://TV-IP:8080.
-- CI: GitHub Actions builds debug APK → release `tv-debug-finder` → `TvDebugFinder.apk`.
+- CI: GitHub Actions builds debug APK → release `latest` → `ReTVFinder.apk` (https://github.com/drlahori/retv/releases/download/latest/ReTVFinder.apk).
 
 ## Status (2026-11-28)
-- v1.0 built OK (CI green), not yet installed/tested on the TV.
+- ReTV Finder v1.0 built OK (CI green), not yet installed/tested on the TV.
 - Next: install from SD card, run, try Quick tries + Hidden screens; if no luck, user opens
   http://TV-IP:8080 on Mac and pastes report to Claude for analysis.
 - After ADB works: save restore script first, then animations 0.5x, disable bloat

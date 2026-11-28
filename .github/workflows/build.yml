@@ -1,8 +1,8 @@
-name: Build TV Debug Finder APK
+name: Build ReTV Finder APK
 
 on:
   push:
-    branches: [tv-debug-finder]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -27,16 +27,16 @@ jobs:
         run: gradle assembleDebug --no-daemon
 
       - name: Rename APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk TvDebugFinder.apk
+        run: cp app/build/outputs/apk/debug/app-debug.apk ReTVFinder.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: TvDebugFinder
-          path: TvDebugFinder.apk
+          name: ReTVFinder
+          path: ReTVFinder.apk
 
-      - name: Publish to "tv-debug-finder" release
+      - name: Publish to "latest" release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete tv-debug-finder --yes --cleanup-tag || true
-          gh release create tv-debug-finder TvDebugFinder.apk --target "${{ github.sha }}" --title "TV Debug Finder (latest build)" --notes "Built from ${{ github.sha }}"
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest ReTVFinder.apk --target "${{ github.sha }}" --title "ReTV Finder (latest build)" --notes "Built from ${{ github.sha }}"

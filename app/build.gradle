@@ -3,11 +3,11 @@ plugins {
 }
 
 android {
-    namespace 'com.gillani.tvdebugfinder'
+    namespace 'com.gillani.retvfinder'
     compileSdk 35
 
     defaultConfig {
-        applicationId 'com.gillani.tvdebugfinder'
+        applicationId 'com.gillani.retvfinder'
         minSdk 21
         //noinspection ExpiredTargetSdkVersion - TV runs Android 9; old target keeps package/file access simple
         targetSdk 28
