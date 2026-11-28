@@ -43,10 +43,16 @@ an app that hunts for hidden developer/ADB/factory screens.
   auto-unlock log + last crash (crash catcher → files/crash.txt) at the top of the report.
 - CI: GitHub Actions builds debug APK → release `latest` → `ReTVFinder.apk` (https://github.com/drlahori/retv/releases/download/latest/ReTVFinder.apk).
 
+## Report received (2026-11-28) — key facts
+- Chip **Hisilicon Hi3751V350**, board `bigfish`, product `Hi3751V352E_16BIT_512M_DMO`, **512MB RAM** (low_ram), IP 192.168.1.8.
+- **Android 9, `userdebug` build, `ro.debuggable=1`, `ro.secure=1`** → ADB is *meant* to be allowed; just need to flip the switch.
+- `adb_enabled=0`, adbd stopped, `sys.usb.config=none`. `persist.adb.tcp.port=5555` already set.
+- **AT View freeze = `com.cvte.factory.at/.job.StartActivity` ("CvteAT")** — line-test app, no remote control, needs power-cycle to escape. Now blacklisted in app.
+- Untried unlock path: **`com.cvte.tv.remotedebug/.ValidateSystemDataActivity`** (added as a button in v1.2).
+
 ## Status (2026-11-28)
-- ReTV Finder v1.1 pushed (auto-unlock button, red error box, crash catcher). Not yet tested on the TV.
-- Next: install from SD card, run, try Quick tries + Hidden screens; if no luck, user opens
-  http://TV-IP:8080 on Mac and pastes report to Claude for analysis.
+- **ReTV Finder v1.2 pushed**: (1) factory/AT line-test screens blacklisted from auto-walk + prominent list (no more AT View freeze); (2) new "🔑 Try CVTE RemoteDebug unlock (try this first)" button opens ValidateSystemDataActivity + re-tries direct adb_enabled write and shows exact error.
+- Next: install v1.2, tap the RemoteDebug button first; if no unlock, re-run auto-walk (now skips the freeze screen). Report still at http://TV-IP:8080.
 - After ADB works: save restore script first, then animations 0.5x, disable bloat
   (`pm disable-user --user 0`), install light launcher (FLauncher/Projectivy), reboot & verify.
 

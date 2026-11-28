@@ -64,6 +64,11 @@ public class MainActivity extends Activity {
             Pattern.CASE_INSENSITIVE);
     private static final Pattern TOP_PRIORITY = Pattern.compile(
             "adb|debug|develop|usb", Pattern.CASE_INSENSITIVE);
+    // Line-test / factory screens that freeze the TV (e.g. CvteAT "AT View").
+    // Never auto-open these and keep them out of the prominent list.
+    private static final Pattern TRAP = Pattern.compile(
+            "com\\.cvte\\.factory\\.at|\\.factory\\.at\\.|\\.at\\.job\\.|CvteAT",
+            Pattern.CASE_INSENSITIVE);
     /** Never offer these: they could wipe, reset or reflash the TV. */
     private static final Pattern DANGEROUS = Pattern.compile(
             "reset|clear|wipe|format|reboot|shutdown|power_?off|upgrade|update|recovery|ota|"
@@ -275,6 +280,10 @@ public class MainActivity extends Activity {
         quickAction("Full Android Settings", new Intent(Settings.ACTION_SETTINGS));
 
         header("3. Try switching ADB on directly");
+        action("🔑 Try CVTE RemoteDebug unlock  (try this first)",
+                "Opens the CVTE RemoteDebug 'ValidateSystemData' screen and re-tries the direct ADB "
+                        + "switch. On these CVTE boards this is the intended developer/ADB unlock.",
+                this::tryRemoteDebugUnlock, false);
         action("Switch ADB on now", "Works only if this TV's firmware allows it. Safe to try.",
                 this::tryDirectAdb, false);
 
@@ -420,6 +429,17 @@ public class MainActivity extends Activity {
         rebuild();
     }
 
+    private void tryRemoteDebugUnlock() {
+        String r = directAdb();
+        if (isAdbOn()) { toast("✅ " + r); rebuild(); return; }
+        String err = tryStart(comp("com.cvte.tv.remotedebug",
+                "com.cvte.tv.remotedebug.ValidateSystemDataActivity"));
+        if (err == null)
+            toast("Opened RemoteDebug. Look for an ADB / developer unlock, then press Back.");
+        else
+            showError("Direct switch: " + r + "\nRemoteDebug: " + err);
+    }
+
     private String directAdb() {
         ContentResolver cr = getContentResolver();
         String r;
@@ -536,6 +556,7 @@ public class MainActivity extends Activity {
         int n = 0;
         for (Hit h : hits) {
             if (!h.launchable || !h.enabled) continue;
+            if (TRAP.matcher(h.pkg + "/" + h.cls).find()) { flow("skip (freezes TV): " + h.pkg + "/" + shortCls(h)); continue; }
             Intent i = comp(h.pkg, h.cls);
             if (!seen.add(describe(i))) continue;
             p.add(new Step((h.label == null ? "" : h.label + " · ") + h.pkg + "/" + shortCls(h), i));
@@ -718,7 +739,8 @@ public class MainActivity extends Activity {
                     if (h.pkg.equals(getPackageName())) continue;
                     all.add(h);
                     boolean nameHit = KEYWORDS.matcher(ai.name).find();
-                    if (nameHit || pkgInteresting) {
+                    boolean trap = TRAP.matcher(h.pkg + "/" + ai.name).find();
+                    if ((nameHit || pkgInteresting) && !trap) {
                         h.score = (h.launchable ? 100 : 0) + (h.enabled ? 20 : 0)
                                 + (TOP_PRIORITY.matcher(ai.name).find() ? 40 : 0)
                                 + (nameHit ? 10 : 0);
