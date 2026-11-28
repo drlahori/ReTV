@@ -1,260 +1,388 @@
 package com.gillani.retv.launcher;
 
-import android.animation.ArgbEvaluator;
-import android.animation.ValueAnimator;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextClock;
 import android.widget.TextView;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
- * ReTV premium home (Android TV "immersive list" pattern):
- * the background glow, title and description follow whatever the remote is on.
+ * ReTV home, Google TV layout: tabs, a big backdrop + title for whatever is focused,
+ * a "Top picks" row (TV inputs + suggestions apps publish) and every app as a round icon.
  */
 public class HomeActivity extends Activity {
-    private FrameLayout root;
-    private GradientDrawable glow;
-    private int glowColor = 0xFF1E3A5F;
-    private ValueAnimator glowAnim;
-    private TextView kicker, title, desc, net;
-    private Ui.IconView heroIcon;
-    private FrameLayout heroIconBox;
-
-    /** One thing on the home screen. */
-    private static final class Item {
-        final String kicker, title, desc, icon; final int accent; final Runnable open;
-        Item(String k, String t, String d, String i, int a, Runnable o) { kicker = k; title = t; desc = d; icon = i; accent = a; open = o; }
-    }
+    private View colorLayer;
+    private ImageView backdrop;
+    private TextView kicker, title, desc, picksLabel;
+    private LinearLayout picksRow, appsRow;
+    private String backdropKey = "";
+    private List<Picks.Pick> allPicks = new ArrayList<>();
+    private String picksForPkg = null;
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        root = new FrameLayout(this);
+        FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Ui.PREMIUM_BG);
         setContentView(root);
 
-        // Soft colour glow in the top-right that changes with focus.
-        View glowView = new View(this);
-        glow = new GradientDrawable();
-        glow.setGradientType(GradientDrawable.RADIAL_GRADIENT);
-        glow.setGradientCenter(0.78f, 0.18f);
-        glow.setGradientRadius(getResources().getDisplayMetrics().widthPixels * 0.62f);
-        glow.setColors(new int[]{glowColor, Ui.PREMIUM_BG});
-        glowView.setBackground(glow);
-        root.addView(glowView, new FrameLayout.LayoutParams(-1, -1));
+        colorLayer = new View(this);
+        root.addView(colorLayer, new FrameLayout.LayoutParams(-1, -1));
+        backdrop = new ImageView(this);
+        backdrop.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        root.addView(backdrop, new FrameLayout.LayoutParams(-1, -1));
 
-        // Bottom fade so the rows sit on solid black.
-        View fade = new View(this);
-        fade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0x00000000, 0xCC09090C, 0xFF09090C}));
-        FrameLayout.LayoutParams flp = new FrameLayout.LayoutParams(-1, -1);
-        root.addView(fade, flp);
+        View left = new View(this);
+        left.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{0xF209090C, 0xB309090C, 0x0009090C}));
+        root.addView(left, new FrameLayout.LayoutParams(-1, -1));
+        View bottom = new View(this);
+        bottom.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0x0009090C, 0x0009090C, 0xD909090C, 0xFA09090C}));
+        root.addView(bottom, new FrameLayout.LayoutParams(-1, -1));
 
-        build();
+        root.addView(buildContent(), new FrameLayout.LayoutParams(-1, -1));
+        setColor(0xFF1E3A5F);
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        if (net != null) net.setText(Sys.networkLabel(this));
+        fillApps();
+        Picks.load(this, list -> { allPicks = list; fillPicks(picksForPkg); });
     }
 
-    private void build() {
-        int side = Ui.dp(this, 48), top = Ui.dp(this, 27);   // TV safe area
+    // ---------------------------------------------------------------- layout
+
+    private View buildContent() {
+        int side = Ui.dp(this, 48);
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding(side, top, side, Ui.dp(this, 22));
+        col.setPadding(side, Ui.dp(this, 24), 0, Ui.dp(this, 18));
         col.setClipChildren(false);
         col.setClipToPadding(false);
-        root.setClipChildren(false);
-        root.addView(col, new FrameLayout.LayoutParams(-1, -1));
 
-        // --- top bar ---
+        // top bar: tabs + clock
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.addView(Ui.text(this, Ui.logo(), 24, Ui.TEXT, true));
+        bar.setPadding(0, 0, side, 0);
+        bar.addView(Ui.text(this, Ui.logo(), 22, Ui.TEXT, true));
+        View gap = new View(this);
+        bar.addView(gap, new LinearLayout.LayoutParams(Ui.dp(this, 24), 1));
+        bar.addView(tab("For you", true, null));
+        bar.addView(tab("Live", false, v -> Sys.openInput(this, "HDMI1")));
+        bar.addView(tab("Apps", false, v -> startActivity(new Intent(this, AllAppsActivity.class))));
+        bar.addView(tab("Settings", false, v -> startActivity(new Intent(this, SettingsActivity.class))));
         bar.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
-        net = Ui.text(this, "", 13, Ui.MUTED, true);
-        LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(-2, -2);
-        nl.rightMargin = Ui.dp(this, 18);
-        bar.addView(net, nl);
         TextClock clock = new TextClock(this);
         clock.setFormat12Hour("h:mm");
         clock.setFormat24Hour("HH:mm");
-        clock.setTextSize(22);
+        clock.setTextSize(20);
         clock.setTextColor(Ui.TEXT);
         clock.setTypeface(Typeface.DEFAULT_BOLD);
         bar.addView(clock);
         col.addView(bar);
 
-        // --- hero (follows focus) ---
-        FrameLayout hero = new FrameLayout(this);
-        LinearLayout heroText = new LinearLayout(this);
-        heroText.setOrientation(LinearLayout.VERTICAL);
-        kicker = Ui.text(this, "", 13, 0xFFB8C4D9, true);
-        kicker.setLetterSpacing(0.12f);
-        title = Ui.text(this, "", 44, Color.WHITE, true);
-        desc = Ui.text(this, "", 16, 0xFFD5D9E4, false);
+        // hero text (bottom-aligned in the free space)
+        LinearLayout hero = new LinearLayout(this);
+        hero.setOrientation(LinearLayout.VERTICAL);
+        hero.setGravity(Gravity.BOTTOM);
+        kicker = Ui.text(this, "", 13, 0xFFC9D1E0, true);
+        kicker.setLetterSpacing(0.08f);
+        title = Ui.text(this, "", 36, Color.WHITE, true);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        desc = Ui.text(this, "", 15, 0xFFD5D9E4, false);
         desc.setSingleLine(false);
         desc.setMaxLines(2);
-        desc.setLineSpacing(0, 1.15f);
-        heroText.addView(kicker);
-        heroText.addView(title);
-        LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(Ui.dp(this, 460), -2);
-        dl.topMargin = Ui.dp(this, 4);
-        heroText.addView(desc, dl);
-        FrameLayout.LayoutParams htl = new FrameLayout.LayoutParams(-2, -2, Gravity.START | Gravity.CENTER_VERTICAL);
-        hero.addView(heroText, htl);
-        heroIconBox = new FrameLayout(this);
-        heroIcon = new Ui.IconView(this, "play");
-        heroIcon.setAlpha(0.92f);
-        heroIconBox.addView(heroIcon, new FrameLayout.LayoutParams(-1, -1));
-        int ic = Ui.dp(this, 150);
-        FrameLayout.LayoutParams il = new FrameLayout.LayoutParams(ic, ic, Gravity.END | Gravity.CENTER_VERTICAL);
-        il.rightMargin = Ui.dp(this, 90);
-        hero.addView(heroIconBox, il);
+        desc.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        hero.addView(kicker);
+        hero.addView(title, new LinearLayout.LayoutParams(Ui.dp(this, 620), -2));
+        hero.addView(desc, new LinearLayout.LayoutParams(Ui.dp(this, 560), -2));
         col.addView(hero, new LinearLayout.LayoutParams(-1, 0, 1));
 
-        // --- items ---
-        String yt = Sys.findApp(this, new String[]{"com.google.android.youtube.tv", "com.google.android.youtube",
-                "com.liskovsoft.smarttubetv.beta", "com.liskovsoft.smarttubetv"}, new String[]{"youtube", "smarttube"});
-        String browser = Sys.findApp(this, new String[]{"com.seraphic.openinet.cvte"}, new String[]{"browser"});
-        String files = Sys.findApp(this, new String[]{"com.rhmsoft.fm"}, new String[]{"file", "explorer"});
-
-        Item[] apps = {
-                new Item("APP", "YouTube", "Videos, music and live streams.", "play", 0xFFB91C1C, () -> open(yt, "YouTube")),
-                new Item("APP", "Browser", "Search and browse the web.", "globe", 0xFF1D4ED8, () -> open(browser, "Browser")),
-                new Item("APP", "Files", "USB drives, SD card and downloads.", "folder", 0xFFA16207, () -> open(files, "File manager")),
-                new Item("STORE", "Aurora Store", "Install apps from Google Play. No account needed.", "store", 0xFF047857, () -> Sys.openStore(this)),
-                new Item("LIBRARY", "All apps", "Everything installed on this TV.", "grid", 0xFF6D28D9,
-                        () -> startActivity(new Intent(this, AllAppsActivity.class))),
-                new Item("SYSTEM", "Settings", "Picture, sound, network, apps and more.", "gear", 0xFF475569,
-                        () -> startActivity(new Intent(this, SettingsActivity.class)))};
-        Item[] watch = {
-                new Item("LIVE TV", "TV", "Antenna and cable channels. Press SOURCE to switch input.", "tv", 0xFF9F1239, () -> Sys.openInput(this, "TV")),
-                new Item("INPUT", "HDMI 1", "Opens the TV player. Press SOURCE to switch input.", "hdmi", 0xFF1E40AF, () -> Sys.openInput(this, "HDMI1")),
-                new Item("INPUT", "HDMI 2", "Opens the TV player. Press SOURCE to switch input.", "hdmi", 0xFF0F766E, () -> Sys.openInput(this, "HDMI2")),
-                new Item("INPUT", "AV", "Opens the TV player. Press SOURCE to switch input.", "hdmi", 0xFFB45309, () -> Sys.openInput(this, "AV"))};
-
-        col.addView(label("Apps"));
-        LinearLayout appRow = row();
-        for (Item it : apps) appRow.addView(card(it, 104), weighted(1));
-        col.addView(appRow);
-
-        col.addView(label("Watch"));
-        LinearLayout watchRow = row();
-        for (Item it : watch) watchRow.addView(pill(it), weighted(1));
-        col.addView(watchRow);
-
-        View first = appRow.getChildAt(0);
-        first.requestFocus();
-        show(apps[0], false);
+        picksLabel = label("Top picks for you");
+        col.addView(picksLabel);
+        picksRow = scrollRow(col, 112);
+        col.addView(label("Your apps"));
+        appsRow = scrollRow(col, 86);
+        return col;
     }
 
-    // ---------------------------------------------------------------- views
-
-    private View card(Item it, int heightDp) {
-        LinearLayout c = new LinearLayout(this);
-        c.setOrientation(LinearLayout.VERTICAL);
-        c.setGravity(Gravity.CENTER);
-        c.setMinimumHeight(Ui.dp(this, heightDp));
-        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{Ui.mix(it.accent, Ui.CARD, 0.55f), Ui.CARD});
-        bg.setCornerRadius(Ui.dp(this, 14));
-        c.setBackground(bg);
-        Ui.IconView iv = new Ui.IconView(this, it.icon);
-        c.addView(iv, new LinearLayout.LayoutParams(Ui.dp(this, 38), Ui.dp(this, 38)));
-        TextView t = Ui.text(this, it.title, 14, Color.WHITE, true);
-        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2);
-        tl.topMargin = Ui.dp(this, 8);
-        c.addView(t, tl);
-        wire(c, bg, it);
-        return c;
+    private TextView tab(String s, boolean selected, View.OnClickListener l) {
+        TextView t = Ui.text(this, s, 15, selected ? 0xFF111318 : 0xFFD7DBE5, true);
+        t.setPadding(Ui.dp(this, 16), Ui.dp(this, 7), Ui.dp(this, 16), Ui.dp(this, 7));
+        GradientDrawable bg = Ui.rounded(selected ? 0xFFEDEFF4 : Color.TRANSPARENT, Ui.dp(this, 18));
+        t.setBackground(bg);
+        t.setFocusable(true);
+        t.setOnFocusChangeListener((v, has) -> {
+            if (!selected) {
+                bg.setColor(has ? 0x33FFFFFF : Color.TRANSPARENT);
+            } else bg.setStroke(has ? Ui.dp(this, 2) : 0, Ui.CYAN);
+        });
+        if (l != null) t.setOnClickListener(l);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+        lp.rightMargin = Ui.dp(this, 6);
+        t.setLayoutParams(lp);
+        return t;
     }
 
-    private View pill(Item it) {
-        LinearLayout p = new LinearLayout(this);
-        p.setGravity(Gravity.CENTER_VERTICAL);
-        p.setPadding(Ui.dp(this, 18), 0, Ui.dp(this, 12), 0);
-        p.setMinimumHeight(Ui.dp(this, 54));
-        GradientDrawable bg = Ui.rounded(Ui.CARD, Ui.dp(this, 12));
-        p.setBackground(bg);
-        Ui.IconView iv = new Ui.IconView(this, it.icon);
-        iv.setAlpha(0.85f);
-        p.addView(iv, new LinearLayout.LayoutParams(Ui.dp(this, 26), Ui.dp(this, 26)));
-        TextView t = Ui.text(this, it.title, 16, Color.WHITE, true);
-        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2);
-        tl.leftMargin = Ui.dp(this, 14);
-        p.addView(t, tl);
-        wire(p, bg, it);
-        return p;
+    private TextView label(String s) {
+        TextView t = Ui.text(this, s, 14, 0xFFE5E8EF, true);
+        t.setPadding(Ui.dp(this, 2), Ui.dp(this, 14), 0, Ui.dp(this, 8));
+        return t;
     }
 
-    private void wire(View v, GradientDrawable bg, Item it) {
+    private LinearLayout scrollRow(LinearLayout parent, int heightDp) {
+        HorizontalScrollView sv = new HorizontalScrollView(this);
+        sv.setHorizontalScrollBarEnabled(false);
+        sv.setClipChildren(false);
+        sv.setClipToPadding(false);
+        sv.setPadding(Ui.dp(this, 4), Ui.dp(this, 6), Ui.dp(this, 48), Ui.dp(this, 6));
+        LinearLayout row = new LinearLayout(this);
+        row.setClipChildren(false);
+        row.setClipToPadding(false);
+        sv.addView(row);
+        parent.addView(sv, new LinearLayout.LayoutParams(-1, Ui.dp(this, heightDp + 12)));
+        return row;
+    }
+
+    // ---------------------------------------------------------------- rows
+
+    private void fillApps() {
+        appsRow.removeAllViews();
+        PackageManager pm = getPackageManager();
+        for (ResolveInfo ri : Sys.apps(this)) {
+            String pkg = ri.activityInfo.packageName;
+            String name = ri.loadLabel(pm).toString();
+            Drawable icon = ri.loadIcon(pm);
+            int accent = Ui.mix(dominant(icon), 0xFF000000, 0.75f);
+            FrameLayout circle = new FrameLayout(this);
+            GradientDrawable bg = new GradientDrawable();
+            bg.setShape(GradientDrawable.OVAL);
+            bg.setColor(0xFF22252E);
+            circle.setBackground(bg);
+            ImageView iv = new ImageView(this);
+            iv.setImageDrawable(icon);
+            int pad = Ui.dp(this, 12);
+            iv.setPadding(pad, pad, pad, pad);
+            circle.addView(iv, new FrameLayout.LayoutParams(-1, -1));
+            focusRing(circle, bg, 1.12f, () -> showApp(pkg, name, accent));
+            circle.setOnClickListener(v -> { if (!Sys.launchPkg(this, pkg)) Sys.toast(this, "Can't open " + name); });
+            circle.setOnLongClickListener(v -> { appMenu(pkg, name); return true; });
+            circle.setOnKeyListener((v, code, ev) -> {
+                if (ev.getAction() == KeyEvent.ACTION_DOWN && code == KeyEvent.KEYCODE_MENU) { appMenu(pkg, name); return true; }
+                return false;
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.dp(this, 74), Ui.dp(this, 74));
+            lp.rightMargin = Ui.dp(this, 18);
+            appsRow.addView(circle, lp);
+        }
+        // ReTV Settings at the end, like Google TV's gear
+        FrameLayout gear = new FrameLayout(this);
+        GradientDrawable gbg = new GradientDrawable();
+        gbg.setShape(GradientDrawable.OVAL);
+        gbg.setColor(0xFF22252E);
+        gear.setBackground(gbg);
+        Ui.IconView gi = new Ui.IconView(this, "gear");
+        int gp = Ui.dp(this, 20);
+        gi.setPadding(gp, gp, gp, gp);
+        FrameLayout.LayoutParams glp = new FrameLayout.LayoutParams(Ui.dp(this, 36), Ui.dp(this, 36), Gravity.CENTER);
+        gear.addView(gi, glp);
+        focusRing(gear, gbg, 1.12f, () -> showInfo("SYSTEM", "Settings", "Picture, sound, network, apps and more.", 0xFF334155));
+        gear.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
+        appsRow.addView(gear, new LinearLayout.LayoutParams(Ui.dp(this, 74), Ui.dp(this, 74)));
+
+        if (getCurrentFocus() == null && appsRow.getChildCount() > 0) {
+            View first = picksRow.getChildCount() > 0 ? picksRow.getChildAt(0) : appsRow.getChildAt(0);
+            first.requestFocus();
+        }
+    }
+
+    /** Inputs first, then suggestions (all apps, or only the focused app's if it has any). */
+    private void fillPicks(String onlyPkg) {
+        View focused = getCurrentFocus();
+        boolean focusInPicks = focused != null && focused.getParent() == picksRow;
+        picksRow.removeAllViews();
+        String[][] inputs = {{"Live TV", "TV", "tv"}, {"HDMI 1", "HDMI1", "hdmi"}, {"HDMI 2", "HDMI2", "hdmi"}, {"AV", "AV", "hdmi"}};
+        int[] colors = {0xFF7F1D1D, 0xFF1E3A8A, 0xFF115E59, 0xFF78350F};
+        for (int i = 0; i < inputs.length; i++) {
+            String[] in = inputs[i];
+            int col = colors[i];
+            boolean live = i == 0;
+            FrameLayout card = new FrameLayout(this);
+            GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{col, 0xFF15171D});
+            bg.setCornerRadius(Ui.dp(this, 10));
+            card.setBackground(bg);
+            Ui.IconView iv = new Ui.IconView(this, in[2]);
+            card.addView(iv, new FrameLayout.LayoutParams(Ui.dp(this, 42), Ui.dp(this, 42), Gravity.CENTER));
+            TextView t = Ui.text(this, in[0], 13, Color.WHITE, true);
+            FrameLayout.LayoutParams tl = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.START);
+            tl.setMargins(Ui.dp(this, 10), 0, 0, Ui.dp(this, 8));
+            card.addView(t, tl);
+            String which = in[1], name = in[0];
+            focusRing(card, bg, 1.08f, () -> showInfo(live ? "LIVE TV" : "INPUT", name,
+                    "Opens full screen. Press SOURCE on the remote to switch input.", col));
+            card.setOnClickListener(v -> Sys.openInput(this, which));
+            picksRow.addView(card, cardParams());
+        }
+        int shown = 0;
+        PackageManager pm = getPackageManager();
+        for (Picks.Pick p : allPicks) {
+            if (onlyPkg != null && !onlyPkg.equals(p.pkg)) continue;
+            if (shown++ >= 20) break;
+            FrameLayout card = new FrameLayout(this);
+            GradientDrawable bg = Ui.rounded(0xFF22252E, Ui.dp(this, 10));
+            card.setBackground(bg);
+            ImageView img = new ImageView(this);
+            img.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            img.setClipToOutline(true);
+            card.setClipToOutline(true);
+            card.addView(img, new FrameLayout.LayoutParams(-1, -1));
+            Picks.image(this, p.poster, 360, img::setImageBitmap);
+            String appName = appLabel(pm, p.pkg);
+            focusRing(card, bg, 1.08f, () -> showPick(p, appName));
+            card.setOnClickListener(v -> {
+                try { startActivity(Intent.parseUri(p.intentUri, Intent.URI_INTENT_SCHEME)); }
+                catch (Exception e) { Sys.toast(this, "Can't open this"); }
+            });
+            picksRow.addView(card, cardParams());
+        }
+        picksLabel.setText(onlyPkg != null && shown > 0 ? "From " + appLabel(pm, onlyPkg) : "Top picks for you");
+        if (focusInPicks || getCurrentFocus() == null) picksRow.getChildAt(0).requestFocus();
+    }
+
+    private LinearLayout.LayoutParams cardParams() {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.dp(this, 178), Ui.dp(this, 100));
+        lp.rightMargin = Ui.dp(this, 16);
+        return lp;
+    }
+
+    // ---------------------------------------------------------------- focus → hero
+
+    interface OnFocus { void run(); }
+
+    private void focusRing(View v, GradientDrawable bg, float scale, OnFocus onFocus) {
         v.setFocusable(true);
         v.setClickable(true);
         int stroke = Ui.dp(this, 3);
         v.setOnFocusChangeListener((view, has) -> {
             bg.setStroke(has ? stroke : 0, Color.WHITE);
-            view.animate().scaleX(has ? 1.08f : 1f).scaleY(has ? 1.08f : 1f).setDuration(140).start();
+            view.animate().scaleX(has ? scale : 1f).scaleY(has ? scale : 1f).setDuration(140).start();
             view.setElevation(has ? Ui.dp(this, 10) : 0);
-            if (has) show(it, true);
+            if (has) onFocus.run();
         });
-        v.setOnClickListener(view -> it.open.run());
     }
 
-    private void show(Item it, boolean animate) {
-        kicker.setText(it.kicker);
-        title.setText(it.title);
-        desc.setText(it.desc);
-        heroIconBox.removeAllViews();
-        heroIcon = new Ui.IconView(this, it.icon);
-        heroIcon.setAlpha(0f);
-        heroIconBox.addView(heroIcon, new FrameLayout.LayoutParams(-1, -1));
-        heroIcon.animate().alpha(0.92f).setDuration(animate ? 220 : 0).start();
-        int target = it.accent;
-        if (glowAnim != null) glowAnim.cancel();
-        if (!animate) { glowColor = target; glow.setColors(new int[]{glowColor, Ui.PREMIUM_BG}); return; }
-        int from = glowColor;
-        glowAnim = ValueAnimator.ofObject(new ArgbEvaluator(), from, target);
-        glowAnim.setDuration(320);
-        glowAnim.addUpdateListener(a -> {
-            glowColor = (int) a.getAnimatedValue();
-            glow.setColors(new int[]{glowColor, Ui.PREMIUM_BG});
+    private void showApp(String pkg, String name, int accent) {
+        boolean hasOwn = false;
+        for (Picks.Pick p : allPicks) if (pkg.equals(p.pkg)) { hasOwn = true; break; }
+        showInfo("APP", name, hasOwn ? "Press OK to open. Its suggestions are in the row above." : "Press OK to open.  MENU for options.", accent);
+        String want = hasOwn ? pkg : null;
+        if ((want == null && picksForPkg != null) || (want != null && !want.equals(picksForPkg))) {
+            picksForPkg = want;
+            fillPicks(want);
+        }
+    }
+
+    private void showInfo(String k, String t, String d, int color) {
+        kicker.setText(k);
+        title.setText(t);
+        desc.setText(d);
+        backdropKey = "";
+        backdrop.animate().cancel();
+        backdrop.animate().alpha(0f).setDuration(200).start();
+        setColor(color);
+    }
+
+    private void showPick(Picks.Pick p, String appName) {
+        kicker.setText(appName.toUpperCase());
+        title.setText(p.title);
+        desc.setText(p.desc == null ? "" : p.desc);
+        String key = p.poster == null ? "" : p.poster;
+        backdropKey = key;
+        Picks.image(this, p.poster, 960, bmp -> {
+            if (!key.equals(backdropKey)) return; // focus moved on
+            backdrop.setImageBitmap(bmp);
+            backdrop.setScaleX(1f);
+            backdrop.setScaleY(1f);
+            backdrop.setAlpha(0f);
+            backdrop.animate().alpha(1f).setDuration(300).withEndAction(() ->
+                    backdrop.animate().scaleX(1.08f).scaleY(1.08f).setDuration(20000).start()).start();
         });
-        glowAnim.start();
     }
 
-    private TextView label(String s) {
-        TextView t = Ui.text(this, s, 15, 0xFFE5E8EF, true);
-        t.setPadding(Ui.dp(this, 2), Ui.dp(this, 14), 0, Ui.dp(this, 8));
-        return t;
+    private void setColor(int c) {
+        GradientDrawable g = new GradientDrawable();
+        g.setGradientType(GradientDrawable.RADIAL_GRADIENT);
+        g.setGradientCenter(0.75f, 0.25f);
+        g.setGradientRadius(getResources().getDisplayMetrics().widthPixels * 0.7f);
+        g.setColors(new int[]{c, Ui.PREMIUM_BG});
+        colorLayer.setBackground(g);
     }
 
-    private LinearLayout row() {
-        LinearLayout r = new LinearLayout(this);
-        r.setClipChildren(false);
-        r.setClipToPadding(false);
-        return r;
+    // ---------------------------------------------------------------- helpers
+
+    private String appLabel(PackageManager pm, String pkg) {
+        if (pkg == null) return "";
+        try { return pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString(); } catch (Exception e) { return pkg; }
     }
 
-    private LinearLayout.LayoutParams weighted(float w) {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, w);
-        lp.rightMargin = Ui.dp(this, 20);
-        return lp;
+    /** Average colour of an icon (8x8 sample). */
+    private static int dominant(Drawable d) {
+        try {
+            Bitmap b = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(b);
+            d.setBounds(0, 0, 8, 8);
+            d.draw(c);
+            long r = 0, g = 0, bl = 0, n = 0;
+            for (int x = 0; x < 8; x++) for (int y = 0; y < 8; y++) {
+                int p = b.getPixel(x, y);
+                if (Color.alpha(p) < 128) continue;
+                int mx = Math.max(Color.red(p), Math.max(Color.green(p), Color.blue(p)));
+                int mn = Math.min(Color.red(p), Math.min(Color.green(p), Color.blue(p)));
+                int w = 1 + (mx - mn) / 16; // favour saturated pixels over white/black
+                r += Color.red(p) * w; g += Color.green(p) * w; bl += Color.blue(p) * w; n += w;
+            }
+            b.recycle();
+            if (n == 0) return 0xFF334155;
+            return Color.rgb((int) (r / n), (int) (g / n), (int) (bl / n));
+        } catch (Exception e) {
+            return 0xFF334155;
+        }
     }
 
-    private void open(String pkg, String name) {
-        if (pkg == null || !Sys.launchPkg(this, pkg)) Sys.toast(this, name + " is not installed");
+    private void appMenu(String pkg, String name) {
+        String[] items = {"Open", "Close app (free RAM)", "App details", "Uninstall"};
+        new AlertDialog.Builder(this)
+                .setTitle(name)
+                .setItems(items, (dlg, w) -> {
+                    if (w == 0) Sys.launchPkg(this, pkg);
+                    else if (w == 1) {
+                        ((android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE)).killBackgroundProcesses(pkg);
+                        Sys.toast(this, name + " closed");
+                    } else if (w == 2) Sys.appDetails(this, pkg);
+                    else Sys.uninstall(this, pkg);
+                })
+                .show();
     }
 
     @Override

@@ -101,6 +101,13 @@ an app that hunts for hidden developer/ADB/factory screens.
 - Play Store advised against (GMS RAM on 512MB, uncertified). **Aurora Store** 4.8.4 (F-Droid `com.aurora.store_76.apk`) instead.
 - Install block given: ReTV v1.1 + Aurora + disable com.stark.store (+ optional disable stock launcher).
 
+## v1.2 Google TV layout (2026-11-29 01:45 PKT)
+- Gillani liked Google TV / TCL layout (all apps visible, suggestions per focused app). Ref also: CleanYourTV UI (MIT, too heavy: ~155MB).
+- Home: tabs (For you/Live/Apps/Settings), backdrop (colour from app icon, or pick poster w/ slow zoom), hero title/desc, "Top picks" row = 4 input cards + TvProvider suggestions (Watch Next + preview channels; filtered to focused app if it has any), "Your apps" round icons (all apps) + gear.
+- `Picks.java`: TvProvider reader + tiny image loader (6MB LRU, RGB_565). Needs `pm grant ... READ_TV_LISTINGS`; ACCESS_ALL_EPG_DATA may be required (privileged) → untested.
+- `TvHostActivity`: black screen behind CVTE TvSettingActivity (it's see-through with no signal); Back → home.
+- Found + user disabled: `com.driots.sevice`, `com.driot.serverice` (sideloaded, adware-like). Aurora installed.
+
 ## Working style
 - Same workflow as other projects: save notes/code to GitHub, then continue in a new chat.
   **Tell Gillani when the conversation is getting long** so he can open a new chat.

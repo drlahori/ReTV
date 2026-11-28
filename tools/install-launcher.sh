@@ -13,6 +13,7 @@ adb -s "$TV:5555" install -r /tmp/ReTVLauncher.apk
 echo "Granting settings permissions..."
 adb -s "$TV:5555" shell pm grant $PKG android.permission.WRITE_SECURE_SETTINGS || true
 adb -s "$TV:5555" shell appops set $PKG WRITE_SETTINGS allow || true
+adb -s "$TV:5555" shell pm grant $PKG android.permission.READ_TV_LISTINGS || true
 echo "Making ReTV the home screen..."
 adb -s "$TV:5555" shell cmd package set-home-activity $PKG/.HomeActivity || true
 adb -s "$TV:5555" shell input keyevent KEYCODE_HOME
