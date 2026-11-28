@@ -55,6 +55,8 @@ an app that hunts for hidden developer/ADB/factory screens.
 - Mac: `adb connect 192.168.1.8:5555` → `device`. Gotcha: "No route to host" was macOS Local Network privacy blocking adb → enable Terminal in Privacy & Security → Local Network, then `adb kill-server`.
 - Installed on TV: F-Droid, Activity Launcher, App Manager.
 - Next: run backup (settings global/secure/system, packages, props, home launcher) into ~/retv-backup-DATE on the Mac → animations 0.5x → `pm disable-user --user 0` CVTE ad/push bloat (com.cvte.ad.spider, com.cvte.tv.pictorial, com.stark.store, com.cvte.tv.steward…; keep launcher/settings/input) → optional light launcher → reboot & verify.
+- **Done 00:00 PKT 11-29:** backup saved on Mac at ~/Desktop/retv-backup-20261128-2346 (82 pkgs, 0 disabled before). Animations were already 0.5x. Disabled (pm disable-user): com.cvte.tv.pictorial, com.stark.store, com.cvte.tv.steward, com.cvte.tv.weather, com.cvte.tv.systemupgrade, com.example.user.myapplication, com.android.traceur, com.android.bips. Undo: `adb shell pm enable PKG`. (com.cvte.ad.spider not present.)
+- Next: reboot + test TV works → then light launcher (launcher = com.cvte.tv.launcher.space).
 - Local-only v1.3 commit (applicationId rename) was dropped; main = v1.2.
 
 ## Working style
