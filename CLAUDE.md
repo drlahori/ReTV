@@ -75,7 +75,9 @@ an app that hunts for hidden developer/ADB/factory screens.
 ## Boot video (2026-11-29 00:28 PKT)
 - "Wisdom Share" = boot VIDEO `/vendor/media/bootvideo.mp4`, forced 15s by `persist.sys.bootvideo.time=15`; path prop `persist.sys.bootvideo.path` (default points to missing com.cvte.ad.spider file). `adb root` works.
 - Made **ReTV intro** (5s, 1080p, 227KB): `assets/bootvideo/retv_bootvideo.mp4` (+ generator `make_intro.py`). Install: push to /data/local/tmp, chmod 644, setprop path + time 5, reboot. **WORKS on TV (00:31 PKT).**
-- Settings: com.cvte.settings only has Network/Wifi/Wired/Bluetooth/Date/Locale/Accessibility/DeviceInfo/General; Apps/Display/Sound/Storage/Dev removed → build our own **ReTV Settings** in the launcher (plan approved in principle, waiting on look choice).
+- Settings: com.cvte.settings only has Network/Wifi/Wired/Bluetooth/Date/Locale/Accessibility/DeviceInfo/General; Apps/Display/Sound/Storage/Dev removed → build our own **ReTV Settings** in the launcher (plan approved in principle).
+
+- **Look chosen: Style B, colourful tiles** (00:35 PKT). Previews in `assets/previews/` (home + settings). Next: approve settings preview → build ReTV Launcher + Settings.
 
 ## Working style
 - Same workflow as other projects: save notes/code to GitHub, then continue in a new chat.
