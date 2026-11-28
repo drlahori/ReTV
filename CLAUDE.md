@@ -108,6 +108,17 @@ an app that hunts for hidden developer/ADB/factory screens.
 - `TvHostActivity`: black screen behind CVTE TvSettingActivity (it's see-through with no signal); Back → home.
 - Found + user disabled: `com.driots.sevice`, `com.driot.serverice` (sideloaded, adware-like). Aurora installed.
 
+## v1.3 (2026-11-29 01:55 PKT) — after first v1.2 test
+- v1.2 worked; boot went straight into TV/HDMI (CVTE boot source). Fix: `BootReceiver` brings ReTV home to front 4s after boot (Settings → Picture & Display → "Start on" toggle).
+- Top picks showed promo channels (Facebook, LinkedIn… not installed) → now only suggestions from installed launchable apps, never com.cvte./com.stark./com.hisilicon.
+- App row icons looked bad (circles with padding) → 16:9 cards: app's own TV banner edge-to-edge, else icon + name on colour card.
+
+## Gillani's UI likes (running list)
+- Premium, clean, cinematic; Google TV / TCL feel: everything on the home screen, no folders.
+- Big backdrop + title for focused item; suggestions per app (like Netflix/YouTube on Google TV).
+- Bold text. No clutter / promo tiles / apps he didn't install. Icons must fill their tile (no awkward padding).
+- References are for learning, not to copy exactly.
+
 ## Working style
 - Same workflow as other projects: save notes/code to GitHub, then continue in a new chat.
   **Tell Gillani when the conversation is getting long** so he can open a new chat.

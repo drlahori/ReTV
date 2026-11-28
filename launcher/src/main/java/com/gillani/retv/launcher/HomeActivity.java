@@ -123,7 +123,7 @@ public class HomeActivity extends Activity {
         col.addView(picksLabel);
         picksRow = scrollRow(col, 112);
         col.addView(label("Your apps"));
-        appsRow = scrollRow(col, 86);
+        appsRow = scrollRow(col, 90);
         return col;
     }
 
@@ -167,54 +167,87 @@ public class HomeActivity extends Activity {
 
     // ---------------------------------------------------------------- rows
 
+    private final java.util.Set<String> installed = new java.util.HashSet<>();
+
     private void fillApps() {
         appsRow.removeAllViews();
+        installed.clear();
         PackageManager pm = getPackageManager();
         for (ResolveInfo ri : Sys.apps(this)) {
             String pkg = ri.activityInfo.packageName;
+            installed.add(pkg);
             String name = ri.loadLabel(pm).toString();
             Drawable icon = ri.loadIcon(pm);
-            int accent = Ui.mix(dominant(icon), 0xFF000000, 0.75f);
-            FrameLayout circle = new FrameLayout(this);
-            GradientDrawable bg = new GradientDrawable();
-            bg.setShape(GradientDrawable.OVAL);
-            bg.setColor(0xFF22252E);
-            circle.setBackground(bg);
-            ImageView iv = new ImageView(this);
-            iv.setImageDrawable(icon);
-            int pad = Ui.dp(this, 12);
-            iv.setPadding(pad, pad, pad, pad);
-            circle.addView(iv, new FrameLayout.LayoutParams(-1, -1));
-            focusRing(circle, bg, 1.12f, () -> showApp(pkg, name, accent));
-            circle.setOnClickListener(v -> { if (!Sys.launchPkg(this, pkg)) Sys.toast(this, "Can't open " + name); });
-            circle.setOnLongClickListener(v -> { appMenu(pkg, name); return true; });
-            circle.setOnKeyListener((v, code, ev) -> {
+            Drawable banner = null;
+            try { banner = ri.activityInfo.loadBanner(pm); } catch (Exception ignored) {}
+            if (banner == null) try { banner = pm.getApplicationBanner(pkg); } catch (Exception ignored) {}
+            int accent = dominant(icon);
+            View card = appCard(name, icon, banner, accent);
+            int dark = Ui.mix(accent, 0xFF000000, 0.75f);
+            focusRing(card, (GradientDrawable) card.getBackground(), 1.10f, () -> showApp(pkg, name, dark));
+            card.setOnClickListener(v -> { if (!Sys.launchPkg(this, pkg)) Sys.toast(this, "Can't open " + name); });
+            card.setOnLongClickListener(v -> { appMenu(pkg, name); return true; });
+            card.setOnKeyListener((v, code, ev) -> {
                 if (ev.getAction() == KeyEvent.ACTION_DOWN && code == KeyEvent.KEYCODE_MENU) { appMenu(pkg, name); return true; }
                 return false;
             });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.dp(this, 74), Ui.dp(this, 74));
-            lp.rightMargin = Ui.dp(this, 18);
-            appsRow.addView(circle, lp);
+            appsRow.addView(card, appParams());
         }
-        // ReTV Settings at the end, like Google TV's gear
-        FrameLayout gear = new FrameLayout(this);
-        GradientDrawable gbg = new GradientDrawable();
-        gbg.setShape(GradientDrawable.OVAL);
-        gbg.setColor(0xFF22252E);
-        gear.setBackground(gbg);
-        Ui.IconView gi = new Ui.IconView(this, "gear");
-        int gp = Ui.dp(this, 20);
-        gi.setPadding(gp, gp, gp, gp);
-        FrameLayout.LayoutParams glp = new FrameLayout.LayoutParams(Ui.dp(this, 36), Ui.dp(this, 36), Gravity.CENTER);
-        gear.addView(gi, glp);
-        focusRing(gear, gbg, 1.12f, () -> showInfo("SYSTEM", "Settings", "Picture, sound, network, apps and more.", 0xFF334155));
+        // ReTV Settings at the end
+        View gear = appCard("Settings", null, null, 0xFF475569);
+        focusRing(gear, (GradientDrawable) gear.getBackground(), 1.10f,
+                () -> showInfo("SYSTEM", "Settings", "Picture, sound, network, apps and more.", 0xFF334155));
         gear.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
-        appsRow.addView(gear, new LinearLayout.LayoutParams(Ui.dp(this, 74), Ui.dp(this, 74)));
+        appsRow.addView(gear, appParams());
 
         if (getCurrentFocus() == null && appsRow.getChildCount() > 0) {
             View first = picksRow.getChildCount() > 0 ? picksRow.getChildAt(0) : appsRow.getChildAt(0);
             first.requestFocus();
         }
+    }
+
+    /** 16:9 app card: the app's own TV banner edge-to-edge, or its icon on a colour card. */
+    private View appCard(String name, Drawable icon, Drawable banner, int accent) {
+        FrameLayout card = new FrameLayout(this);
+        float r = Ui.dp(this, 10);
+        GradientDrawable bg;
+        if (banner != null) {
+            bg = Ui.rounded(0xFF22252E, r);
+            card.setBackground(bg);
+            ImageView iv = new ImageView(this);
+            iv.setImageDrawable(banner);
+            iv.setScaleType(ImageView.ScaleType.FIT_XY);
+            card.addView(iv, new FrameLayout.LayoutParams(-1, -1));
+        } else {
+            bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                    new int[]{Ui.mix(accent, 0xFF22252E, 0.55f), 0xFF1A1C23});
+            bg.setCornerRadius(r);
+            card.setBackground(bg);
+            LinearLayout in = new LinearLayout(this);
+            in.setGravity(Gravity.CENTER_VERTICAL);
+            in.setPadding(Ui.dp(this, 12), 0, Ui.dp(this, 10), 0);
+            if (icon != null) {
+                ImageView iv = new ImageView(this);
+                iv.setImageDrawable(icon);
+                in.addView(iv, new LinearLayout.LayoutParams(Ui.dp(this, 40), Ui.dp(this, 40)));
+            } else {
+                in.addView(new Ui.IconView(this, "gear"), new LinearLayout.LayoutParams(Ui.dp(this, 34), Ui.dp(this, 34)));
+            }
+            TextView t = Ui.text(this, name, 13, Color.WHITE, true);
+            t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1);
+            tl.leftMargin = Ui.dp(this, 10);
+            in.addView(t, tl);
+            card.addView(in, new FrameLayout.LayoutParams(-1, -1));
+        }
+        card.setClipToOutline(true);
+        return card;
+    }
+
+    private LinearLayout.LayoutParams appParams() {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.dp(this, 150), Ui.dp(this, 84));
+        lp.rightMargin = Ui.dp(this, 16);
+        return lp;
     }
 
     /** Inputs first, then suggestions (all apps, or only the focused app's if it has any). */
@@ -247,6 +280,7 @@ public class HomeActivity extends Activity {
         int shown = 0;
         PackageManager pm = getPackageManager();
         for (Picks.Pick p : allPicks) {
+            if (!wanted(p)) continue;
             if (onlyPkg != null && !onlyPkg.equals(p.pkg)) continue;
             if (shown++ >= 20) break;
             FrameLayout card = new FrameLayout(this);
@@ -268,6 +302,12 @@ public class HomeActivity extends Activity {
         }
         picksLabel.setText(onlyPkg != null && shown > 0 ? "From " + appLabel(pm, onlyPkg) : "Top picks for you");
         if (focusInPicks || getCurrentFocus() == null) picksRow.getChildAt(0).requestFocus();
+    }
+
+    /** Only suggestions from apps you actually have on the home screen (no factory promo channels). */
+    private boolean wanted(Picks.Pick p) {
+        if (p.pkg == null || !installed.contains(p.pkg)) return false;
+        return !(p.pkg.startsWith("com.cvte.") || p.pkg.startsWith("com.stark.") || p.pkg.startsWith("com.hisilicon."));
     }
 
     private LinearLayout.LayoutParams cardParams() {
@@ -294,7 +334,7 @@ public class HomeActivity extends Activity {
 
     private void showApp(String pkg, String name, int accent) {
         boolean hasOwn = false;
-        for (Picks.Pick p : allPicks) if (pkg.equals(p.pkg)) { hasOwn = true; break; }
+        for (Picks.Pick p : allPicks) if (pkg.equals(p.pkg) && wanted(p)) { hasOwn = true; break; }
         showInfo("APP", name, hasOwn ? "Press OK to open. Its suggestions are in the row above." : "Press OK to open.  MENU for options.", accent);
         String want = hasOwn ? pkg : null;
         if ((want == null && picksForPkg != null) || (want != null && !want.equals(picksForPkg))) {

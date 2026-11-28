@@ -222,6 +222,9 @@ public class SettingsActivity extends Activity {
                 r.add(adj("Background", () -> getSharedPreferences("retv", 0).getBoolean("black_bg", false) ? "Black" : "ReTV gradient",
                         d -> { boolean bl = getSharedPreferences("retv", 0).getBoolean("black_bg", false);
                                getSharedPreferences("retv", 0).edit().putBoolean("black_bg", !bl).apply(); }));
+                r.add(adj("Start on", () -> getSharedPreferences("retv", 0).getBoolean("boot_to_home", true) ? "ReTV home" : "TV / HDMI",
+                        d -> { boolean h = getSharedPreferences("retv", 0).getBoolean("boot_to_home", true);
+                               getSharedPreferences("retv", 0).edit().putBoolean("boot_to_home", !h).apply(); }));
                 r.add(link("Boot video", bootLabel(), () -> Sys.toast(c,
                         "Change the boot video from the Mac (see the ReTV README on GitHub)")));
                 r.add(link("Wallpaper (stock)", null, () -> Sys.openCvte(c, ".wallpaper.statical.activity.StaticalWpActivity")));
