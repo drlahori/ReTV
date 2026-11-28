@@ -79,6 +79,14 @@ an app that hunts for hidden developer/ADB/factory screens.
 
 - **Look chosen: Style B, colourful tiles** (00:35 PKT). Previews in `assets/previews/` (home + settings). Next: approve settings preview → build ReTV Launcher + Settings.
 
+## ReTV Launcher v1.0 (2026-11-29 00:50 PKT) — built, untested
+- Module `launcher/` (pkg `com.gillani.retv.launcher`, Java, no AndroidX, code-drawn UI, style B, bold text). Signed with fixed key `launcher/retv-debug.keystore` (pw retvdebug, public test key) so updates install over each other.
+- Home: Watch (TV/HDMI1/HDMI2/AV → tries Android TIF inputs, else opens stock launcher), Apps (YouTube/Browser/Files/Aurora Store/All apps/Settings), chips (Wi-Fi, Bluetooth, Picture, Sound, Clean RAM, Stock home).
+- Settings: 11 sections; Display (timeout, animations, font, stay awake, black bg, boot video info), Sound (volume, mute), Apps (open/close/details/uninstall), Storage & RAM, Developer (ADB toggle w/ confirm), About (incl. TIF input count). CVTE screens opened for Wi-Fi/BT/Date/Locale/Keyboard/Accessibility.
+- CI now releases ReTVFinder.apk + **ReTVLauncher.apk**. Installer: `tools/install-launcher.sh TV-IP` (install, grant WRITE_SECURE_SETTINGS + WRITE_SETTINGS, set-home-activity).
+- TODO: learn CVTE input switching (logcat while choosing HDMI in stock launcher) → wire Watch tiles.
+- Ads: `com.android.media.tools` disabled (00:41). Only overlay-permission app = `com.stark.bytelloremoteserver` → suggested `appops set ... SYSTEM_ALERT_WINDOW deny`. Result pending.
+
 ## Working style
 - Same workflow as other projects: save notes/code to GitHub, then continue in a new chat.
   **Tell Gillani when the conversation is getting long** so he can open a new chat.

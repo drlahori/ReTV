@@ -1,0 +1,41 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.gillani.retv.launcher'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.gillani.retv.launcher'
+        minSdk 21
+        //noinspection ExpiredTargetSdkVersion - built for Android 9 TV boxes/boards
+        targetSdk 28
+        versionCode 1
+        versionName '1.0'
+    }
+
+    // Fixed key so new builds install over old ones (public test key, not secret).
+    signingConfigs {
+        retv {
+            storeFile file('retv-debug.keystore')
+            storePassword 'retvdebug'
+            keyAlias 'retv'
+            keyPassword 'retvdebug'
+        }
+    }
+    buildTypes {
+        debug { signingConfig signingConfigs.retv }
+        release { signingConfig signingConfigs.retv }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
