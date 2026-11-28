@@ -69,6 +69,7 @@ an app that hunts for hidden developer/ADB/factory screens.
 - ReTV Settings preview made (`wip/previews/settings_app_preview.jpg`: left section list w/ coloured dots, right panel). Gillani: fix ad first, then build.
 - **03:10 Ad confirmed in logcat:** stock launcher `FloatAdView` + `CoolitaAdKitController` (HLS video via ExoPlayer) after uptime 5 min. Re-decompiled stocklauncher.apk (jadx 1.5.1): `KeyEventAdHandler.initAdKitInternal()` returns early if `ReportLimit.isValidMac(MacUtil.getMacAddress())` is false; MacUtil = `persist.gaiaos.id` (read once, static) → long → MAC; 0 → 00:00:00:00:00:00 = invalid. Hosts are dynamic/obfuscated (zeasn, leiniao, aniview, adstee, doubleclick…) so DNS blocking is whack-a-mole.
 - 03:17 Also uninstalled File Manager `com.rhmsoft.fm` (user request). Apps button = com.stark.store still DISABLED → told Gillani `pm enable com.stark.store` (pending).
+- 03:21 **ReTV Launcher uninstalled** (user: use default stock launcher for now). Stock `com.cvte.tv.launcher.space` = only HOME. TCL Browser (`com.tcl.browser`, installed by com.stark.store) — delete pending Gillani confirm.
 - **Fix given to Gillani:** adb root → backup id to ~/Desktop/ReTV/backups/gaiaos-id.txt → `setprop persist.gaiaos.id 0` → reboot → wait 6+ min on home. Undo: `setprop persist.gaiaos.id 26958469228056` + reboot. Result pending. Then build ReTV Settings.
 
 ## ⏸ Paused (2026-11-29 02:12 PKT)
