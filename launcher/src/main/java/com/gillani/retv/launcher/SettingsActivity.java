@@ -274,7 +274,7 @@ public class SettingsActivity extends Activity {
                 r.add(link("Chip", Sys.prop("ro.product.device") + " / " + Build.HARDWARE, () -> {}));
                 r.add(link("RAM", Sys.mb(Sys.mem(c).totalMem), () -> {}));
                 r.add(link("IP address", Sys.ip(), () -> {}));
-                r.add(link("TV inputs (TIF)", Sys.tifSummary(c), () -> {}));
+                r.add(link("TV inputs", CvteTv.describe(), () -> {}));
                 r.add(link("ReTV Launcher", "v" + version(getPackageName()), () -> {}));
                 r.add(link("Device info (stock)", null, () -> Sys.openCvte(c, ".Settings$DeviceInfoSettings")));
                 r.add(link("Back to stock home screen", null, () -> Sys.launchPkg(c, Sys.STOCK_LAUNCHER)));

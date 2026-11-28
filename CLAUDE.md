@@ -119,6 +119,13 @@ an app that hunts for hidden developer/ADB/factory screens.
 - Bold text. No clutter / promo tiles / apps he didn't install. Icons must fill their tile (no awkward padding).
 - References are for learning, not to copy exactly.
 
+## v1.4 exact input switching (2026-11-29 02:05 PKT)
+- Keycodes KEYCODE_TV / TV_INPUT_HDMI_1 etc. via `input keyevent` do nothing (HotkeyService only maps real remote scancodes).
+- Decompiled stock launcher (`/data/app` APK has real dex; user sent stocklauncher.apk). Its `SourceServer`: bind `com.cvte.tv.api.TV_API_SERVICE` (exported, no permission) → `ITvApiManager$Stub.asInterface` → `getTVApiSystemInputSource().eventSystemInputSourceSetInputSource(int id)` + `getTVApiScreenWindow().eventScreenWindowSetFull()` → start TvSettingActivity (MAIN + TV_HOME, extra `isLauncherGoToTv=true`). Input list: `eventSystemInputSourceGetList()` → EntityInputSource {id, name, status, category (EnumInputSourceCategory e.g. INPUTSOURCE_HDMI), appPackageName}. Classes come from shared lib `cn.cvte.tv.api` (uses-library).
+- ReTV `CvteTv.java` does the same via reflection (uses-library cn.cvte.tv.api required=false). TvHostActivity calls it. Settings → About → "TV inputs" lists board inputs (debug).
+- TIF path (TifReceiver / TvSupportActivity) does NOT exist on this board.
+- At 01:54 stock launcher was set back as home for testing; set ReTV home again after installing v1.4.
+
 ## Working style
 - Same workflow as other projects: save notes/code to GitHub, then continue in a new chat.
   **Tell Gillani when the conversation is getting long** so he can open a new chat.

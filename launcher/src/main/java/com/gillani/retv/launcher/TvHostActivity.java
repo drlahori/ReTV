@@ -48,11 +48,10 @@ public class TvHostActivity extends Activity {
         super.onResume();
         if (launched) { finish(); return; } // came back from the TV player → home
         launched = true;
-        Intent tv = new Intent(Intent.ACTION_MAIN);
-        tv.setComponent(new ComponentName("com.cvte.tv.setting", "com.cvte.tv.setting.TvSettingActivity"));
-        if (!Sys.start(this, tv)) {
-            Sys.toast(this, "TV player not found on this TV");
-            launched = false;
-        }
+        String which = getIntent().getStringExtra("which");
+        // Switch to the exact input (like the stock launcher), go full screen, open the TV player.
+        CvteTv.switchTo(this, which == null ? "HDMI1" : which, ok -> {
+            if (!ok) Sys.toast(this, "Couldn't switch input here: press SOURCE on the remote");
+        });
     }
 }

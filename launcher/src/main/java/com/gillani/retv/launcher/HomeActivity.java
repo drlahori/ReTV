@@ -61,6 +61,7 @@ public class HomeActivity extends Activity {
         root.addView(bottom, new FrameLayout.LayoutParams(-1, -1));
 
         root.addView(buildContent(), new FrameLayout.LayoutParams(-1, -1));
+        CvteTv.connect(this); // ready the TV input service so HDMI/TV switch instantly
         setColor(0xFF1E3A5F);
     }
 

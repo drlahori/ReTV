@@ -135,7 +135,7 @@ final class Sys {
         } catch (Exception ignored) {}
         // CVTE boards: our black TV screen, with the CVTE full-screen player on top.
         String label = which.equals("HDMI1") ? "HDMI 1" : which.equals("HDMI2") ? "HDMI 2" : which.equals("TV") ? "Live TV" : which;
-        if (start(c, new Intent(c, TvHostActivity.class).putExtra("name", label))) return true;
+        if (start(c, new Intent(c, TvHostActivity.class).putExtra("name", label).putExtra("which", which))) return true;
         toast(c, "Press SOURCE on the remote to choose " + which);
         return false;
     }

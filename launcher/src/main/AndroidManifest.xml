@@ -34,6 +34,8 @@
         android:banner="@drawable/banner"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen"
         android:largeHeap="false">
+        <!-- CVTE TV API (input switching). Optional: ReTV still runs on boards without it. -->
+        <uses-library android:name="cn.cvte.tv.api" android:required="false" />
         <activity
             android:name=".HomeActivity"
             android:exported="true"
