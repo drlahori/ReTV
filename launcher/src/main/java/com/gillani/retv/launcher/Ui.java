@@ -23,8 +23,10 @@ import android.widget.TextView;
 final class Ui {
     static final int BG = 0xFF121628;
     static final int BG_GLOW = 0xFF3C1E6E;
-    static final int PANEL = 0xFF1C213A;
-    static final int CHIP = 0xFF282E48;
+    static final int PANEL = 0xFF16181F;
+    static final int CHIP = 0xFF1E2129;
+    static final int PREMIUM_BG = 0xFF09090C;
+    static final int CARD = 0xFF1A1C23;
     static final int CYAN = 0xFF22D3EE;
     static final int VIOLET = 0xFF8B5CF6;
     static final int TEXT = 0xFFF0F0F5;
@@ -45,10 +47,18 @@ final class Ui {
         if (black) return new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFF000000, 0xFF000000});
         GradientDrawable g = new GradientDrawable();
         g.setGradientType(GradientDrawable.RADIAL_GRADIENT);
-        g.setColors(new int[]{BG_GLOW, BG});
-        g.setGradientCenter(0.08f, 0.0f);
+        g.setColors(new int[]{0xFF14263A, PREMIUM_BG});
+        g.setGradientCenter(0.85f, 0.0f);
         g.setGradientRadius(c.getResources().getDisplayMetrics().widthPixels * 0.55f);
         return g;
+    }
+
+    /** Blend colour a over b (t = amount of a). */
+    static int mix(int a, int b, float t) {
+        int r = (int) (Color.red(a) * t + Color.red(b) * (1 - t));
+        int g = (int) (Color.green(a) * t + Color.green(b) * (1 - t));
+        int bl = (int) (Color.blue(a) * t + Color.blue(b) * (1 - t));
+        return Color.rgb(r, g, bl);
     }
 
     static GradientDrawable rounded(int color, float radiusPx) {

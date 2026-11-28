@@ -95,6 +95,12 @@ an app that hunts for hidden developer/ADB/factory screens.
 - Copies: user's Desktop `cvte-tv.zip`. Middleware: HiMW source index [9]=HDMI1.
 - Plan v1.1: Watch tiles → TvSettingActivity (full-screen, last input) + hint "press SOURCE"; then disable stock launcher + com.stark.store.
 
+## v1.1 premium (2026-11-29 01:25 PKT)
+- Gillani chose **Option 2 (immersive)** from Google-TV-guideline previews, premium colours. Home rewritten: near-black bg, accent glow + hero title/description/icon follow focus, graphite cards (accent-tinted), Apps row + Watch pills. 48/27dp safe area.
+- Watch tiles now open `com.cvte.tv.setting/.TvSettingActivity` (last input; SOURCE switches) — no stock launcher.
+- Play Store advised against (GMS RAM on 512MB, uncertified). **Aurora Store** 4.8.4 (F-Droid `com.aurora.store_76.apk`) instead.
+- Install block given: ReTV v1.1 + Aurora + disable com.stark.store (+ optional disable stock launcher).
+
 ## Working style
 - Same workflow as other projects: save notes/code to GitHub, then continue in a new chat.
   **Tell Gillani when the conversation is getting long** so he can open a new chat.

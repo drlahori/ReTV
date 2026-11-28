@@ -75,7 +75,7 @@ public class AllAppsActivity extends Activity {
             LinearLayout t = new LinearLayout(this);
             t.setOrientation(LinearLayout.VERTICAL);
             t.setGravity(Gravity.CENTER);
-            Ui.focusable(t, COLORS[Math.abs(pkg.hashCode()) % COLORS.length], Ui.dp(this, 14));
+            Ui.focusable(t, Ui.mix(COLORS[Math.abs(pkg.hashCode()) % COLORS.length], Ui.CARD, 0.35f), Ui.dp(this, 14));
             ImageView iv = new ImageView(this);
             try { iv.setImageDrawable(ri.loadIcon(pm)); } catch (Exception ignored) {}
             t.addView(iv, new LinearLayout.LayoutParams(Ui.dp(this, 48), Ui.dp(this, 48)));

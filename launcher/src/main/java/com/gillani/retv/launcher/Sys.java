@@ -133,11 +133,11 @@ final class Sys {
                 }
             }
         } catch (Exception ignored) {}
-        // Fallback: the stock home has the input switcher.
-        if (launchPkg(c, STOCK_LAUNCHER)) {
-            toast(c, "Pick " + which + " here (ReTV will learn this board's inputs in the next update)");
-            return true;
-        }
+        // CVTE boards: the full-screen TV player plays the last input; SOURCE on the remote switches.
+        Intent tv = new Intent(Intent.ACTION_MAIN);
+        tv.setComponent(new ComponentName("com.cvte.tv.setting", "com.cvte.tv.setting.TvSettingActivity"));
+        tv.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        if (start(c, tv)) return true;
         toast(c, "Press SOURCE on the remote to choose " + which);
         return false;
     }
