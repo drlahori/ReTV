@@ -51,6 +51,14 @@ an app that hunts for hidden developer/ADB/factory screens.
 - Untried unlock path: **`com.cvte.tv.remotedebug/.ValidateSystemDataActivity`** (added as a button in v1.2).
 
 
+## ⏸ Paused (2026-11-29 03:22 PKT)
+- **Doing:** cleaning the TV on the stock launcher, removing its ad pop-up, then building the ReTV Settings app.
+- **Done this session:** uninstalled 10 bloat apps + File Manager + ReTV Launcher (stock launcher = only HOME); confirmed Aurora Store installed; pulled com.cvte.settings → no hidden screens; found TV_MENU (picture/sound); ReTV Settings preview (`wip/previews/settings_app_preview.jpg`); ad root cause confirmed in logcat + code (Coolita FloatAdView, gated by `persist.gaiaos.id`).
+- **Stopped at:** waiting on Gillani to run commands in Terminal (adb at 192.168.1.11:5555).
+- **Next step:** (1) `adb shell pm enable com.stark.store` → Apps button works again; (2) ad fix: adb root → backup → `setprop persist.gaiaos.id 0` → reboot → wait 6+ min; check logcat for FloatAdView/"invalid mac". (3) Then build **ReTV Settings** (standalone app, 9 sections, approved preview) → pin via stock "+" tile.
+- **Open questions:** delete TCL Browser (`com.tcl.browser`)? (needs explicit yes). Remove ReTV Finder / Miracast? (unanswered).
+- Branch: `main` (no wip branch). Decompiled launcher source is NOT in repo (proprietary) — re-run jadx 1.5.1 on ~/Desktop/ReTV/stock-apks/stocklauncher.apk if needed.
+
 ## 🔁 Direction change (2026-11-29 02:30 PKT)
 - Gillani: **go back to the stock CVTE launcher (`com.cvte.tv.launcher.space`) as the baseline theme**; ReTV Launcher v1.x felt over-built. Fix the stock launcher's ad pop-up first, then build a new theme from the stock one.
 - **Ad pop-up root cause (decompiled stocklauncher.apk with jadx):** `MainActivity` → `KeyEventAdHandler.initAdKit()` waits until uptime ≥ 5 min (that's the "~4-5 min" pop-up), then `initAdKitInternal()` needs network + a valid MAC from `MacUtil.getMacAddress()` = `persist.gaiaos.id` (number → MAC). Invalid list: 00:00:00:00:00:00 / 02:00:00:00:00:00 / FF:FF…; if invalid → **no Friday/Firebase/AdSSP init → no FloatAdView ads**. Ad SDKs: AdSSPManger with Sraf, Whale, Aniview, Coolita, MetaX, Airmoba, Adstee, LnBanner/LnVideo (KitEnumType.FLOAT).
@@ -72,14 +80,7 @@ an app that hunts for hidden developer/ADB/factory screens.
 - 03:21 **ReTV Launcher uninstalled** (user: use default stock launcher for now). Stock `com.cvte.tv.launcher.space` = only HOME. TCL Browser (`com.tcl.browser`, installed by com.stark.store) — delete pending Gillani confirm.
 - **Fix given to Gillani:** adb root → backup id to ~/Desktop/ReTV/backups/gaiaos-id.txt → `setprop persist.gaiaos.id 0` → reboot → wait 6+ min on home. Undo: `setprop persist.gaiaos.id 26958469228056` + reboot. Result pending. Then build ReTV Settings.
 
-## ⏸ Paused (2026-11-29 02:12 PKT)
-- **Doing:** making ReTV Launcher switch to the exact TV input (Live TV / HDMI 1 / HDMI 2 / AV).
-- **Done this session:** boot video → ReTV intro (works); debloat (stark store, media.tools, driots×2, gaia.channel suggested); ReTV Launcher v1.0→v1.4 (premium → Google-TV layout, Settings, All apps, black TV screen, boot-to-home, promo filter, banner app cards, exact input switching via CVTE TV API decompiled from stock launcher). Aurora Store installed. All on `main`, CI green (v1.4 = 85bf379).
-- **Stopped at:** v1.4 published but NOT yet installed/tested. Install block was given (install APK, set-home-activity ReTV, disable com.cvte.tv.launcher.space, HOME).
-- **Next step:** Gillani installs v1.4 and tests Live TV / HDMI 1 / HDMI 2 / AV → read logcat (REA `read_adb_logcat`, grep `ReTV-CvteTv`) to see "switched to …" or errors; check Settings → About TV → TV inputs. If reflection fails (classloader / uses-library), fall back to raw Binder transact or copy AIDL stubs.
-- **Then:** check whether YouTube suggestions appear in Top picks (TvProvider; may need ACCESS_ALL_EPG_DATA); TMDB backup row only if Gillani wants (needs his free key).
-- **Waiting on Gillani:** test results of v1.4.
-- Scratch: preview scripts/images + decompile helper scripts in `wip/`. Stock launcher APK + CVTE zips are on his Desktop only (proprietary, NOT in this public repo).
+## (old) v1.4 launcher session — superseded: ReTV Launcher removed from TV 03:21; code kept on main.
 
 ## Status (2026-11-28 23:46 PKT)
 - **ADB UNLOCKED + CONNECTED.** Unlock = CVTE factory menu: switch to a SOURCE, MENU then 1 1 4 7, Debug → ADB ENABLE ON, power-cycle.
