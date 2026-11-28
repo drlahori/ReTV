@@ -50,11 +50,12 @@ an app that hunts for hidden developer/ADB/factory screens.
 - **AT View freeze = `com.cvte.factory.at/.job.StartActivity` ("CvteAT")** — line-test app, no remote control, needs power-cycle to escape. Now blacklisted in app.
 - Untried unlock path: **`com.cvte.tv.remotedebug/.ValidateSystemDataActivity`** (added as a button in v1.2).
 
-## Status (2026-11-28)
-- **ReTV Finder v1.2 pushed**: (1) factory/AT line-test screens blacklisted from auto-walk + prominent list (no more AT View freeze); (2) new "🔑 Try CVTE RemoteDebug unlock (try this first)" button opens ValidateSystemDataActivity + re-tries direct adb_enabled write and shows exact error.
-- Next: install v1.2, tap the RemoteDebug button first; if no unlock, re-run auto-walk (now skips the freeze screen). Report still at http://TV-IP:8080.
-- After ADB works: save restore script first, then animations 0.5x, disable bloat
-  (`pm disable-user --user 0`), install light launcher (FLauncher/Projectivy), reboot & verify.
+## Status (2026-11-28 23:46 PKT)
+- **ADB UNLOCKED + CONNECTED.** Unlock = CVTE factory menu: switch to a SOURCE, MENU then 1 1 4 7, Debug → ADB ENABLE ON, power-cycle.
+- Mac: `adb connect 192.168.1.8:5555` → `device`. Gotcha: "No route to host" was macOS Local Network privacy blocking adb → enable Terminal in Privacy & Security → Local Network, then `adb kill-server`.
+- Installed on TV: F-Droid, Activity Launcher, App Manager.
+- Next: run backup (settings global/secure/system, packages, props, home launcher) into ~/retv-backup-DATE on the Mac → animations 0.5x → `pm disable-user --user 0` CVTE ad/push bloat (com.cvte.ad.spider, com.cvte.tv.pictorial, com.stark.store, com.cvte.tv.steward…; keep launcher/settings/input) → optional light launcher → reboot & verify.
+- Local-only v1.3 commit (applicationId rename) was dropped; main = v1.2.
 
 ## Working style
 - Same workflow as other projects: save notes/code to GitHub, then continue in a new chat.
