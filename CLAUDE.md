@@ -66,7 +66,9 @@ an app that hunts for hidden developer/ADB/factory screens.
 - AOSP Settings can't be installed (needs platform signature).
 - Proposed: standalone **ReTV Settings** app (reuse launcher/ settings code) = one list linking CVTE screens + TV_MENU + own pages for Apps, Storage/RAM, Display, Sound, Developer. Waiting on approval.
 - **03:06 Cleanup DONE** (`pm uninstall --user 0`, verified gone, 86→76 pkgs): com.driots.sevice, com.driot.serverice, com.cvte.tv.pictorial, com.cvte.gaia.channel, com.android.media.tools, com.cvte.tv.weather, com.cvte.tv.steward, com.cvte.tv.systemupgrade, com.android.traceur, com.android.bips. Undo system ones: `adb shell cmd package install-existing PKG`. Kept: ReTV Launcher, ReTV Finder, Miracast/DLNA, com.example.user.myapplication (disabled; "direc-tboot" – may be boot-related, don't uninstall), com.stark.store. Aurora Store already installed. TV IP now 192.168.1.11.
-- Next: reboot + check TV boots/works; then ReTV Settings (waiting on approval of the 9-section list).
+- ReTV Settings preview made (`wip/previews/settings_app_preview.jpg`: left section list w/ coloured dots, right panel). Gillani: fix ad first, then build.
+- **03:10 Ad confirmed in logcat:** stock launcher `FloatAdView` + `CoolitaAdKitController` (HLS video via ExoPlayer) after uptime 5 min. Re-decompiled stocklauncher.apk (jadx 1.5.1): `KeyEventAdHandler.initAdKitInternal()` returns early if `ReportLimit.isValidMac(MacUtil.getMacAddress())` is false; MacUtil = `persist.gaiaos.id` (read once, static) → long → MAC; 0 → 00:00:00:00:00:00 = invalid. Hosts are dynamic/obfuscated (zeasn, leiniao, aniview, adstee, doubleclick…) so DNS blocking is whack-a-mole.
+- **Fix given to Gillani:** adb root → backup id to ~/Desktop/ReTV/backups/gaiaos-id.txt → `setprop persist.gaiaos.id 0` → reboot → wait 6+ min on home. Undo: `setprop persist.gaiaos.id 26958469228056` + reboot. Result pending. Then build ReTV Settings.
 
 ## ⏸ Paused (2026-11-29 02:12 PKT)
 - **Doing:** making ReTV Launcher switch to the exact TV input (Live TV / HDMI 1 / HDMI 2 / AV).
