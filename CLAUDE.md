@@ -51,6 +51,12 @@ an app that hunts for hidden developer/ADB/factory screens.
 - Untried unlock path: **`com.cvte.tv.remotedebug/.ValidateSystemDataActivity`** (added as a button in v1.2).
 
 
+## 🔁 Direction change (2026-11-29 02:30 PKT)
+- Gillani: **go back to the stock CVTE launcher (`com.cvte.tv.launcher.space`) as the baseline theme**; ReTV Launcher v1.x felt over-built. Fix the stock launcher's ad pop-up first, then build a new theme from the stock one.
+- **Ad pop-up root cause (decompiled stocklauncher.apk with jadx):** `MainActivity` → `KeyEventAdHandler.initAdKit()` waits until uptime ≥ 5 min (that's the "~4-5 min" pop-up), then `initAdKitInternal()` needs network + a valid MAC from `MacUtil.getMacAddress()` = `persist.gaiaos.id` (number → MAC). Invalid list: 00:00:00:00:00:00 / 02:00:00:00:00:00 / FF:FF…; if invalid → **no Friday/Firebase/AdSSP init → no FloatAdView ads**. Ad SDKs: AdSSPManger with Sraf, Whale, Aniview, Coolita, MetaX, Airmoba, Adstee, LnBanner/LnVideo (KitEnumType.FLOAT).
+- **Fix to test:** `adb root` → save `getprop persist.gaiaos.id` to ~/Desktop/ReTV/backups/gaiaos-id.txt → `setprop persist.gaiaos.id 0` → stock launcher home → reboot → wait 6+ min. Undo: setprop back to saved value. Fallback if ads still appear: block ad hosts, or patch/repackage launcher.
+- **Mac work folder:** `~/Desktop/ReTV/` (stock-apks/: stocklauncher.apk, tvapi.apk, tvsetting.apk, cvte-tv.zip; backups/: retv-backup-*; decompiled/). Put ALL ReTV files there, never loose on Desktop.
+
 ## ⏸ Paused (2026-11-29 02:12 PKT)
 - **Doing:** making ReTV Launcher switch to the exact TV input (Live TV / HDMI 1 / HDMI 2 / AV).
 - **Done this session:** boot video → ReTV intro (works); debloat (stark store, media.tools, driots×2, gaia.channel suggested); ReTV Launcher v1.0→v1.4 (premium → Google-TV layout, Settings, All apps, black TV screen, boot-to-home, promo filter, banner app cards, exact input switching via CVTE TV API decompiled from stock launcher). Aurora Store installed. All on `main`, CI green (v1.4 = 85bf379).
