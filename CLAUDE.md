@@ -66,6 +66,12 @@ an app that hunts for hidden developer/ADB/factory screens.
 - Next: reboot + test TV works → then light launcher (launcher = com.cvte.tv.launcher.space).
 - Local-only v1.3 commit (applicationId rename) was dropped; main = v1.2.
 
+## Update (2026-11-29 00:14 PKT)
+- Reboot OK (uptime 1 min), YouTube works.
+- **Apps menu broke**: launcher Apps button opens `com.stark.store.AppList` → **re-enabled com.stark.store** (keep it until ReTV Launcher has its own apps list).
+- **Suspicious pkg:** `com.android.media.tools` in `/system/app/clean`, v5.0.0, installed 2024-12-28, runs `:push` service with obfuscated class `org.oo.o0o.o00o.eb.ec` → likely preinstalled adware/push. Suggested: `pm disable-user --user 0`, reboot, test.
+- **Next big task: ReTV Launcher** (public, light dark-themed home for CVTE Hi3751V350 512MB): input/HDMI tiles, apps row, Aurora Store tile (Play Store later), "back to stock" option, Mac setup script. Waiting on Gillani: look (dark minimal vs colourful) + name. Describe → preview image → build.
+
 ## Working style
 - Same workflow as other projects: save notes/code to GitHub, then continue in a new chat.
   **Tell Gillani when the conversation is getting long** so he can open a new chat.
