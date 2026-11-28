@@ -72,6 +72,11 @@ an app that hunts for hidden developer/ADB/factory screens.
 - **Suspicious pkg:** `com.android.media.tools` in `/system/app/clean`, v5.0.0, installed 2024-12-28, runs `:push` service with obfuscated class `org.oo.o0o.o00o.eb.ec` → likely preinstalled adware/push. Suggested: `pm disable-user --user 0`, reboot, test.
 - **Next big task: ReTV Launcher** (public, light dark-themed home for CVTE Hi3751V350 512MB): input/HDMI tiles, apps row, Aurora Store tile (Play Store later), "back to stock" option, Mac setup script. Waiting on Gillani: look (dark minimal vs colourful) + name. Describe → preview image → build.
 
+## Boot video (2026-11-29 00:28 PKT)
+- "Wisdom Share" = boot VIDEO `/vendor/media/bootvideo.mp4`, forced 15s by `persist.sys.bootvideo.time=15`; path prop `persist.sys.bootvideo.path` (default points to missing com.cvte.ad.spider file). `adb root` works.
+- Made **ReTV intro** (5s, 1080p, 227KB): `assets/bootvideo/retv_bootvideo.mp4` (+ generator `make_intro.py`). Install: push to /data/local/tmp, chmod 644, setprop path + time 5, reboot. Result on TV: pending.
+- Settings: com.cvte.settings only has Network/Wifi/Wired/Bluetooth/Date/Locale/Accessibility/DeviceInfo/General; Apps/Display/Sound/Storage/Dev removed → build our own **ReTV Settings** in the launcher (plan approved in principle, waiting on look choice).
+
 ## Working style
 - Same workflow as other projects: save notes/code to GitHub, then continue in a new chat.
   **Tell Gillani when the conversation is getting long** so he can open a new chat.
