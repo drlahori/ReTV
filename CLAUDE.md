@@ -37,15 +37,21 @@ an app that hunts for hidden developer/ADB/factory screens.
   activities for debug/factory keywords, parses each APK's manifest string pool
   (`ManifestStrings.java`) for hidden action names (dangerous ones like reset/wipe/update filtered out;
   broadcasts ask for confirmation), full report saved to storage + served at http://TV-IP:8080.
+- v1.1: big **"🔓 Open USB Debugging (auto)"** button: tries direct switch, then opens every
+  Developer-options shortcut + launchable hidden screens one by one; after each, asks
+  "No, next / I turned it ON / Stop"; stops when adb_enabled=1. Errors shown in a **red box** on screen;
+  auto-unlock log + last crash (crash catcher → files/crash.txt) at the top of the report.
 - CI: GitHub Actions builds debug APK → release `latest` → `ReTVFinder.apk` (https://github.com/drlahori/retv/releases/download/latest/ReTVFinder.apk).
 
 ## Status (2026-11-28)
-- ReTV Finder v1.0 built OK (CI green), not yet installed/tested on the TV.
+- ReTV Finder v1.1 pushed (auto-unlock button, red error box, crash catcher). Not yet tested on the TV.
 - Next: install from SD card, run, try Quick tries + Hidden screens; if no luck, user opens
   http://TV-IP:8080 on Mac and pastes report to Claude for analysis.
 - After ADB works: save restore script first, then animations 0.5x, disable bloat
   (`pm disable-user --user 0`), install light launcher (FLauncher/Projectivy), reboot & verify.
 
 ## Working style
+- Same workflow as other projects: save notes/code to GitHub, then continue in a new chat.
+  **Tell Gillani when the conversation is getting long** so he can open a new chat.
 - Brief replies. Describe app changes in text first; get approval before building/publishing.
 - On "publish": push and reply right away, don't poll CI.

@@ -24,6 +24,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
+import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ListView;
@@ -35,6 +36,9 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
+import java.io.PrintWriter;
+import java.io.StringWriter;
+import java.io.FileInputStream;
 import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.NetworkInterface;
@@ -108,11 +112,25 @@ public class MainActivity extends Activity {
     private volatile String report = "Still scanning, refresh in a few seconds.\n";
     private ServerSocket server;
 
+    // ---- auto-unlock flow ----
+    static final class Step {
+        final String name;
+        final Intent intent;
+        Step(String n, Intent i) { name = n; intent = i; }
+    }
+    private TextView errorBox;
+    private final List<String> flowLog = new ArrayList<>();
+    private List<Step> plan = new ArrayList<>();
+    private int stepIdx = -1;
+    private boolean running = false, waitingReturn = false;
+    private String crashText = null;
+
     // ------------------------------------------------------------------ UI
 
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        installCrashCatcher();
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(32), dp(20), dp(32), dp(12));
@@ -130,6 +148,23 @@ public class MainActivity extends Activity {
         status.setTextColor(Color.rgb(255, 214, 102));
         status.setPadding(0, dp(6), 0, dp(6));
         root.addView(status);
+
+        Button unlock = new Button(this);
+        unlock.setText("🔓  Open USB Debugging (auto)");
+        unlock.setTextSize(22);
+        unlock.setAllCaps(false);
+        unlock.setOnClickListener(v -> startAuto());
+        root.addView(unlock, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        errorBox = new TextView(this);
+        errorBox.setTextSize(15);
+        errorBox.setTextColor(Color.WHITE);
+        errorBox.setBackgroundColor(Color.rgb(150, 30, 30));
+        errorBox.setPadding(dp(12), dp(8), dp(12), dp(8));
+        errorBox.setVisibility(View.GONE);
+        errorBox.setMaxLines(12);
+        root.addView(errorBox);
 
         filter = new EditText(this);
         filter.setHint("Type to filter (e.g. adb, factory)…");
@@ -157,17 +192,29 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         setContentView(root);
-        list.requestFocus();
+        unlock.requestFocus();
+        loadLastCrash();
 
         rebuild();
         startServer();
-        new Thread(this::scan, "scan").start();
+        new Thread(() -> {
+            try {
+                scan();
+            } catch (Throwable t) {
+                ui.post(() -> showError("Scan failed: " + t));
+            }
+        }, "scan").start();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         refreshStatus();
+        if (running && waitingReturn) {
+            waitingReturn = false;
+            if (isAdbOn()) finishFlow(true);
+            else askNext();
+        }
     }
 
     @Override
@@ -177,7 +224,7 @@ public class MainActivity extends Activity {
     }
 
     private void refreshStatus() {
-        boolean adbOn = "1".equals(globalSetting("adb_enabled"));
+        boolean adbOn = isAdbOn();
         String ip = ipAddress();
         StringBuilder s = new StringBuilder();
         if (adbOn) {
@@ -324,16 +371,24 @@ public class MainActivity extends Activity {
     }
 
     private void launchIntent(Intent i) {
+        String err = tryStart(i);
+        if (err == null) toast("Opened. Look for \"USB debugging\" and turn it ON. Press Back to return.");
+        else showError(err);
+    }
+
+    /** Returns null if the screen opened, otherwise a plain-English error. */
+    private String tryStart(Intent i) {
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        String what = i.getComponent() != null ? i.getComponent().flattenToShortString() : String.valueOf(i.getAction());
         try {
             startActivity(i);
-            toast("Opened. Look for \"USB debugging\" / \"ADB\". Press Back to return here.");
+            return null;
         } catch (SecurityException e) {
-            toast("🔒 Locked: this screen is private to its app and can't be opened from outside.");
+            return "LOCKED: " + what + " is private to its app (SecurityException).";
         } catch (ActivityNotFoundException e) {
-            toast("Not on this TV.");
+            return "NOT ON THIS TV: " + what;
         } catch (Exception e) {
-            toast("Couldn't open: " + e.getClass().getSimpleName());
+            return "ERROR opening " + what + ": " + e;
         }
     }
 
@@ -359,21 +414,221 @@ public class MainActivity extends Activity {
     }
 
     private void tryDirectAdb() {
+        String r = directAdb();
+        if (isAdbOn()) toast("✅ " + r);
+        else showError("Switch ADB on directly: " + r);
+        rebuild();
+    }
+
+    private String directAdb() {
         ContentResolver cr = getContentResolver();
-        StringBuilder r = new StringBuilder();
+        String r;
         try {
             Settings.Global.putInt(cr, "development_settings_enabled", 1);
             Settings.Global.putInt(cr, "adb_enabled", 1);
-            r.append("Switched on! ");
+            r = "switched on.";
         } catch (SecurityException e) {
-            r.append("The TV blocked it (needs a system permission). ");
+            r = "BLOCKED by the TV (needs system permission WRITE_SECURE_SETTINGS).";
         } catch (Exception e) {
-            r.append("Failed: ").append(e.getClass().getSimpleName()).append(". ");
+            r = "ERROR " + e;
         }
-        String sp = runShell("setprop service.adb.tcp.port 5555");
-        if (!sp.trim().isEmpty()) r.append("(network port: blocked)");
-        toast(r.toString().trim());
-        rebuild();
+        String sp = runShell("setprop service.adb.tcp.port 5555").trim();
+        if (!sp.isEmpty()) r += " Network port: blocked (" + firstLine(sp) + ").";
+        return r;
+    }
+
+    // ------------------------------------------------------------------ auto-unlock flow
+
+    private boolean isAdbOn() { return "1".equals(globalSetting("adb_enabled")); }
+
+    private void startAuto() {
+        if (isAdbOn()) { finishFlow(true); return; }
+        if (!scanned) { showError("Still scanning the TV. Wait 5 seconds and press the button again."); return; }
+        flowLog.clear();
+        plan = buildPlan();
+        stepIdx = -1;
+        running = true;
+        flow("Auto-unlock started. " + plan.size() + " screens to try.");
+        flow("Step 0 · Switch ADB on directly → " + directAdb());
+        if (isAdbOn()) { finishFlow(true); return; }
+        nextStep();
+    }
+
+    private void nextStep() {
+        while (true) {
+            stepIdx++;
+            if (stepIdx >= plan.size()) { finishFlow(false); return; }
+            Step st = plan.get(stepIdx);
+            String label = "Step " + (stepIdx + 1) + "/" + plan.size() + " · " + st.name;
+            String err = tryStart(st.intent);
+            if (err == null) {
+                flow(label + " → opened");
+                waitingReturn = true;
+                toast("Look for \"USB debugging\" (or ADB) and turn it ON. Then press Back.");
+                return;
+            }
+            flow(label + " → " + err);
+        }
+    }
+
+    private void askNext() {
+        Step st = plan.get(stepIdx);
+        new AlertDialog.Builder(this)
+                .setTitle("Step " + (stepIdx + 1) + " of " + plan.size())
+                .setMessage("Did you see a \"USB debugging\" or \"ADB\" switch on that screen?\n\n" + st.name)
+                .setPositiveButton("No, next screen", (d, w) -> { flow("  user: not there"); nextStep(); })
+                .setNeutralButton("I turned it ON", (d, w) -> {
+                    flow("  user: turned it on");
+                    if (isAdbOn()) finishFlow(true);
+                    else {
+                        flow("  but adb_enabled still reads OFF on this TV");
+                        finishFlow(false);
+                    }
+                })
+                .setNegativeButton("Stop", (d, w) -> { flow("  user: stopped"); finishFlow(false); })
+                .setCancelable(false)
+                .show();
+    }
+
+    private void finishFlow(boolean ok) {
+        running = false;
+        waitingReturn = false;
+        String ip = ipAddress();
+        refreshStatus();
+        if (ok) {
+            flow("RESULT: ADB is ON ✅");
+            errorBox.setVisibility(View.GONE);
+            new AlertDialog.Builder(this).setTitle("✅ USB debugging is ON")
+                    .setMessage("On your Mac, open Terminal and run:\n\nadb connect " + ip + ":5555\n\n"
+                            + "Then tick \"Always allow\" on the TV popup.")
+                    .setPositiveButton("OK", null).show();
+        } else {
+            flow("RESULT: not unlocked ❌");
+            showError("Couldn't unlock automatically. Photo this box or open http://" + ip
+                    + ":8080 on your Mac and send it to Claude.\n" + tail(flowLog, 10));
+            new AlertDialog.Builder(this).setTitle("❌ Not unlocked yet")
+                    .setMessage(tail(flowLog, 14) + "\n\nFull log: http://" + ip + ":8080 (or Save report).")
+                    .setPositiveButton("OK", null).show();
+        }
+    }
+
+    private List<Step> buildPlan() {
+        List<Step> p = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        PackageManager pm = getPackageManager();
+        Intent[] intents = {
+                new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS),
+                new Intent("com.android.settings.APPLICATION_DEVELOPMENT_SETTINGS"),
+                comp("com.android.tv.settings", "com.android.tv.settings.system.development.DevelopmentActivity"),
+                comp("com.android.settings", "com.android.settings.Settings$DevelopmentSettingsDashboardActivity"),
+                comp("com.android.settings", "com.android.settings.Settings$DevelopmentSettingsActivity"),
+                comp("com.android.settings", "com.android.settings.DevelopmentSettings"),
+                comp("com.cvte.settings", "com.cvte.settings.Settings$DevelopmentSettingsDashboardActivity"),
+                comp("com.cvte.settings", "com.cvte.settings.Settings$DevelopmentSettingsActivity"),
+        };
+        for (Intent i : intents) {
+            if (pm.queryIntentActivities(i, 0).isEmpty()) {
+                flow("skip (not on this TV): " + describe(i));
+                continue;
+            }
+            if (seen.add(describe(i))) p.add(new Step("Developer options: " + describe(i), i));
+        }
+        int n = 0;
+        for (Hit h : hits) {
+            if (!h.launchable || !h.enabled) continue;
+            Intent i = comp(h.pkg, h.cls);
+            if (!seen.add(describe(i))) continue;
+            p.add(new Step((h.label == null ? "" : h.label + " · ") + h.pkg + "/" + shortCls(h), i));
+            if (++n >= 40) break;
+        }
+        for (String[] a : actionHits) {
+            if (!"screen".equals(a[2])) continue;
+            Intent i = new Intent(a[1]);
+            if (seen.add(a[1])) p.add(new Step("Hidden action " + a[1], i));
+        }
+        return p;
+    }
+
+    private static Intent comp(String pkg, String cls) {
+        Intent i = new Intent();
+        i.setClassName(pkg, cls);
+        return i;
+    }
+
+    private static String describe(Intent i) {
+        return i.getComponent() != null ? i.getComponent().flattenToShortString() : String.valueOf(i.getAction());
+    }
+
+    private void flow(String line) {
+        flowLog.add(line);
+    }
+
+    private void showError(String msg) {
+        errorBox.setText("⚠  " + msg);
+        errorBox.setVisibility(View.VISIBLE);
+        flowLog.add("ERROR: " + msg);
+    }
+
+    private static String tail(List<String> l, int n) {
+        StringBuilder b = new StringBuilder();
+        for (int i = Math.max(0, l.size() - n); i < l.size(); i++) b.append(l.get(i)).append('\n');
+        return b.toString().trim();
+    }
+
+    private static String firstLine(String s) {
+        int i = s.indexOf('\n');
+        return i < 0 ? s : s.substring(0, i);
+    }
+
+    // ------------------------------------------------------------------ crash catcher
+
+    private void installCrashCatcher() {
+        final Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler((t, e) -> {
+            try {
+                StringWriter sw = new StringWriter();
+                e.printStackTrace(new PrintWriter(sw));
+                try (FileOutputStream o = new FileOutputStream(new File(getFilesDir(), "crash.txt"))) {
+                    o.write(("ReTV Finder " + versionName() + " crashed on " + Build.MODEL + "\n" + sw)
+                            .getBytes(StandardCharsets.UTF_8));
+                }
+            } catch (Exception ignored) {}
+            if (prev != null) prev.uncaughtException(t, e);
+        });
+    }
+
+    private void loadLastCrash() {
+        File f = new File(getFilesDir(), "crash.txt");
+        if (!f.exists()) return;
+        try (FileInputStream in = new FileInputStream(f)) {
+            byte[] b = new byte[(int) Math.min(f.length(), 20000)];
+            int n = in.read(b);
+            crashText = new String(b, 0, Math.max(n, 0), StandardCharsets.UTF_8);
+        } catch (Exception ignored) {}
+        //noinspection ResultOfMethodCallIgnored
+        f.renameTo(new File(getFilesDir(), "crash-old.txt"));
+        if (crashText != null) showError("The app crashed last time. Send this to Claude:\n" + crashText);
+    }
+
+    private String versionName() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception e) {
+            return "?";
+        }
+    }
+
+    /** Everything Claude needs: auto-unlock log, last crash, then the scan report. */
+    private String fullReport() {
+        StringBuilder b = new StringBuilder();
+        b.append("ReTV Finder ").append(versionName()).append('\n');
+        if (!flowLog.isEmpty()) {
+            b.append("\n== AUTO-UNLOCK LOG ==\n");
+            for (String l : new ArrayList<>(flowLog)) b.append(l).append('\n');
+        }
+        if (crashText != null) b.append("\n== LAST CRASH ==\n").append(crashText).append('\n');
+        b.append('\n').append(report);
+        return b.toString();
     }
 
     private void saveReport() {
@@ -409,7 +664,7 @@ public class MainActivity extends Activity {
                 d.mkdirs();
                 File f = new File(d, "retv-report.txt");
                 try (FileOutputStream o = new FileOutputStream(f)) {
-                    o.write(report.getBytes(StandardCharsets.UTF_8));
+                    o.write(fullReport().getBytes(StandardCharsets.UTF_8));
                 }
                 ok.add(f.getAbsolutePath());
             } catch (Exception ignored) {}
@@ -567,7 +822,7 @@ public class MainActivity extends Activity {
                                 new InputStreamReader(s.getInputStream(), StandardCharsets.UTF_8));
                         String line;
                         while ((line = in.readLine()) != null && !line.isEmpty()) { /* drain headers */ }
-                        byte[] body = report.getBytes(StandardCharsets.UTF_8);
+                        byte[] body = fullReport().getBytes(StandardCharsets.UTF_8);
                         OutputStream o = s.getOutputStream();
                         o.write(("HTTP/1.1 200 OK\r\nContent-Type: text/plain; charset=utf-8\r\n"
                                 + "Content-Length: " + body.length + "\r\nConnection: close\r\n\r\n")
