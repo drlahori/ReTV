@@ -59,6 +59,14 @@ an app that hunts for hidden developer/ADB/factory screens.
 - **02:55 FIXED — TV boots normal.** Only `pm enable com.cvte.tv.launcher.space` was needed (earlier bulk-enable never actually ran). Root cause confirmed: user 0 stays *locked* until a **directBootAware HOME** starts; stock launcher is the only one (ReTV Launcher isn't directBootAware → HOME resolve "No activity found" while locked; ucservice ANR-loops on CE SharedPreferences). The other 11 pkgs are STILL disabled and are fine. **Rule: never disable com.cvte.tv.launcher.space. If ReTV Launcher ever replaces it, it must be directBootAware.**
 - **Mac work folder:** `~/Desktop/ReTV/` (stock-apks/: stocklauncher.apk, tvapi.apk, tvsetting.apk, cvte-tv.zip; backups/: retv-backup-*; decompiled/). Put ALL ReTV files there, never loose on Desktop.
 
+## Settings research (2026-11-29 03:05 PKT)
+- Gillani: **stay on stock launcher**; wants one Settings app showing the TV's whole settings.
+- `com.cvte.settings` (LiteSettings.apk, odex) has only 19 activities: Settings, Network, Wired, Wifi, Date, Locale, Bluetooth, General, DeviceInfo, Accessibility, Wallpaper (live/static), InputMethodLanguage, ExtraDetail (CORE_DETAIL), Licenses. **No hidden Apps/Display/Sound/Storage/Developer screens** — they were stripped, not hidden.
+- TV picture/sound menu = `com.cvte.tv.setting/.extra.TvExtraActivity` action `com.cvte.intent.action.TV_MENU` (Picture, Sound, Channel, Function, Lock, ECO, HDMI CEC…); also SHOW_INPUT, ASPECT_RATIO, CHANNEL_LIST.
+- AOSP Settings can't be installed (needs platform signature).
+- Proposed: standalone **ReTV Settings** app (reuse launcher/ settings code) = one list linking CVTE screens + TV_MENU + own pages for Apps, Storage/RAM, Display, Sound, Developer. Waiting on approval.
+- Cleanup list (uninstall driots×2, pictorial, gaia.channel, media.tools, weather, steward, systemupgrade, traceur, bips) proposed, waiting on "go". Aurora Store already installed. TV IP now 192.168.1.11.
+
 ## ⏸ Paused (2026-11-29 02:12 PKT)
 - **Doing:** making ReTV Launcher switch to the exact TV input (Live TV / HDMI 1 / HDMI 2 / AV).
 - **Done this session:** boot video → ReTV intro (works); debloat (stark store, media.tools, driots×2, gaia.channel suggested); ReTV Launcher v1.0→v1.4 (premium → Google-TV layout, Settings, All apps, black TV screen, boot-to-home, promo filter, banner app cards, exact input switching via CVTE TV API decompiled from stock launcher). Aurora Store installed. All on `main`, CI green (v1.4 = 85bf379).
