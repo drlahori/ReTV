@@ -50,12 +50,15 @@ an app that hunts for hidden developer/ADB/factory screens.
 - **AT View freeze = `com.cvte.factory.at/.job.StartActivity` ("CvteAT")** — line-test app, no remote control, needs power-cycle to escape. Now blacklisted in app.
 - Untried unlock path: **`com.cvte.tv.remotedebug/.ValidateSystemDataActivity`** (added as a button in v1.2).
 
-## ⏸ Paused (2026-11-29 00:03 PKT)
-- **Doing:** debloating the TV over ADB.
-- **Done this session:** ADB connected from Mac (fixed macOS Local Network block); backup saved at ~/Desktop/retv-backup-20261128-2346; animations already 0.5x; 8 bloat apps disabled (see Status); `adb reboot` sent.
-- **Stopped at:** checking the reboot. Next: `adb shell uptime` (should say up 1-2 min), then test home / channels / HDMI / YouTube on the TV and report if faster.
-- **Then:** light launcher (FLauncher/Projectivy) to save RAM.
-- **Waiting on Gillani:** uptime output + "TV works / faster?". Branch: main.
+
+## ⏸ Paused (2026-11-29 02:12 PKT)
+- **Doing:** making ReTV Launcher switch to the exact TV input (Live TV / HDMI 1 / HDMI 2 / AV).
+- **Done this session:** boot video → ReTV intro (works); debloat (stark store, media.tools, driots×2, gaia.channel suggested); ReTV Launcher v1.0→v1.4 (premium → Google-TV layout, Settings, All apps, black TV screen, boot-to-home, promo filter, banner app cards, exact input switching via CVTE TV API decompiled from stock launcher). Aurora Store installed. All on `main`, CI green (v1.4 = 85bf379).
+- **Stopped at:** v1.4 published but NOT yet installed/tested. Install block was given (install APK, set-home-activity ReTV, disable com.cvte.tv.launcher.space, HOME).
+- **Next step:** Gillani installs v1.4 and tests Live TV / HDMI 1 / HDMI 2 / AV → read logcat (REA `read_adb_logcat`, grep `ReTV-CvteTv`) to see "switched to …" or errors; check Settings → About TV → TV inputs. If reflection fails (classloader / uses-library), fall back to raw Binder transact or copy AIDL stubs.
+- **Then:** check whether YouTube suggestions appear in Top picks (TvProvider; may need ACCESS_ALL_EPG_DATA); TMDB backup row only if Gillani wants (needs his free key).
+- **Waiting on Gillani:** test results of v1.4.
+- Scratch: preview scripts/images + decompile helper scripts in `wip/`. Stock launcher APK + CVTE zips are on his Desktop only (proprietary, NOT in this public repo).
 
 ## Status (2026-11-28 23:46 PKT)
 - **ADB UNLOCKED + CONNECTED.** Unlock = CVTE factory menu: switch to a SOURCE, MENU then 1 1 4 7, Debug → ADB ENABLE ON, power-cycle.
