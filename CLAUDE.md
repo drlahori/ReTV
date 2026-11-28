@@ -50,6 +50,13 @@ an app that hunts for hidden developer/ADB/factory screens.
 - **AT View freeze = `com.cvte.factory.at/.job.StartActivity` ("CvteAT")** — line-test app, no remote control, needs power-cycle to escape. Now blacklisted in app.
 - Untried unlock path: **`com.cvte.tv.remotedebug/.ValidateSystemDataActivity`** (added as a button in v1.2).
 
+## ⏸ Paused (2026-11-29 00:03 PKT)
+- **Doing:** debloating the TV over ADB.
+- **Done this session:** ADB connected from Mac (fixed macOS Local Network block); backup saved at ~/Desktop/retv-backup-20261128-2346; animations already 0.5x; 8 bloat apps disabled (see Status); `adb reboot` sent.
+- **Stopped at:** checking the reboot. Next: `adb shell uptime` (should say up 1-2 min), then test home / channels / HDMI / YouTube on the TV and report if faster.
+- **Then:** light launcher (FLauncher/Projectivy) to save RAM.
+- **Waiting on Gillani:** uptime output + "TV works / faster?". Branch: main.
+
 ## Status (2026-11-28 23:46 PKT)
 - **ADB UNLOCKED + CONNECTED.** Unlock = CVTE factory menu: switch to a SOURCE, MENU then 1 1 4 7, Debug → ADB ENABLE ON, power-cycle.
 - Mac: `adb connect 192.168.1.8:5555` → `device`. Gotcha: "No route to host" was macOS Local Network privacy blocking adb → enable Terminal in Privacy & Security → Local Network, then `adb kill-server`.
