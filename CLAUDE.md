@@ -1,4 +1,9 @@
-# TV Debug Finder — project notes (read first)
+# ReTV — project notes (read first)
+
+**ReTV** = toolkit to modify/unlock/speed up any Android TV for a better experience.
+Repo: `drlahori/retv` (code currently also on branch `tv-debug-finder` of `drlahori/hotspot-keeper`).
+Tools: 1) **ReTV Finder** (was "TV Debug Finder") — finds hidden ADB/developer/factory screens.
+Planned: **ReTV Cleaner** (debloat, animations, launcher) and maybe a one-click Mac/phone app.
 
 ## Goal
 Make Gillani's TV faster/smoother (debloat, animations 0.5x, light launcher) via ADB.
