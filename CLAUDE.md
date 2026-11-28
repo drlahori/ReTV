@@ -87,6 +87,14 @@ an app that hunts for hidden developer/ADB/factory screens.
 - TODO: learn CVTE input switching (logcat while choosing HDMI in stock launcher) → wire Watch tiles.
 - Ads: `com.android.media.tools` disabled (00:41). Only overlay-permission app = `com.stark.bytelloremoteserver` → suggested `appops set ... SYSTEM_ALERT_WINDOW deny`. Result pending.
 
+## Inputs research (2026-11-29 01:05 PKT)
+- ReTV Launcher v1.0 installed + set as home — works on TV. TIF has no inputs → HDMI tile falls back to stock launcher.
+- **Ads confirmed inside stock launcher** (`com.cvte.tv.launcher.space`: FloatAdView, KeyEventAdHandler, "Friday" timer ~4 min). Stark store auto-installs updates (YouTube TV) in background.
+- Full-screen TV/HDMI = **`com.cvte.tv.setting/.TvSettingActivity`** (exported, MAIN/TV_HOME; plays last input; SOURCE key switches). Launched OK from adb.
+- Input switching = AIDL `com.cvte.tv.api.aidl.ITVApiSystemInputSourceAidl` (setInputSource(EntityInputSource), openInputSourcePage) in `com.cvte.tv.api.impl` (TvApiService, action `com.cvte.tv.api.TV_API_SERVICE`). Code is odex/vdex **CompactDex** → can't decompile here (no converter; building vdexExtractor blocked). `com.cvte.intent.ACTION_TUNE_SOURCE_OR_CHANNEL` is not an activity.
+- Copies: user's Desktop `cvte-tv.zip`. Middleware: HiMW source index [9]=HDMI1.
+- Plan v1.1: Watch tiles → TvSettingActivity (full-screen, last input) + hint "press SOURCE"; then disable stock launcher + com.stark.store.
+
 ## Working style
 - Same workflow as other projects: save notes/code to GitHub, then continue in a new chat.
   **Tell Gillani when the conversation is getting long** so he can open a new chat.
